@@ -166,8 +166,9 @@ window.STORY = {
     { label: "Aerial photos", ids: ["aerial_photos_colour", "aerial_photos_infrared"], size: 5, note: "check what is really there", tint: "#6aaee6", sharpens: "all" },
     { label: "National species database (NDFF)", size: 6, note: "verified sightings of every species; not open, needs a data agreement", tint: "#c9a7f0", sharpens: "sample" },
   ],
-  // The address shown (with a QR code) on the last slide. Empty: the page's own address.
-  link: "https://2manyquestion5.github.io/assen-presentation/",
+  // The address shown (with a QR code in the shape of Assen) on the last slide, and the line above it.
+  link: "https://naturebase.opensourceoutside.org/",
+  linkLabel: "The living map",
 
   // Progress: the GES map before this round of fixes (run of 12 December 2026),
   // compared with the current data on slide 9.
@@ -208,6 +209,7 @@ window.STORY = {
     trip:       { shape: "line",     speciesColour: true, label: "a trip that works" },
     stuck:      { shape: "dashwarm", label: "a trip that gets stuck" },
     bottleneck: { shape: "warm",     label: "bottleneck: where the trip fails" },
+    row:        { shape: "dot",      colour: "#5fd0e0", label: "a row in the key: one species' homes" },
     layer:      { shape: "layer",    colour: "#5fd0e0", label: "a falling layer: one species' homes" },
     count:      { shape: "ramp",     label: "brighter: home to more species" },
     link:       { shape: "line",     colour: "#b8d77e", label: "thin line: a connection" },
@@ -315,15 +317,17 @@ window.STORY = {
       empty: "The {focus} has no trips between homes: one large home in the data, so nothing to connect.",
       more: "naturebase works out each species' trips over the landscape, with its own way of moving (walking or flying) and its own distance. A trip that is too far or blocked gets a bottleneck: the place where it fails. Lines run from home to home; the real routes follow the landscape." },
 
-    { id: "overlap", seconds: 17, read: 8, title: "All species together",
-      chapter: "answer", ask: "Do different species need the same places?", reveal: 8.5, symbols: ["layer", "count"],
-      point: [{ at: 8.7, target: "hub", text: "home to 11 or 12 species" }],
+    { id: "overlap", seconds: 20.5, read: 8, title: "All species together",
+      chapter: "answer", ask: "Do different species need the same places?", reveal: 11.8, symbols: ["row", "layer", "count"],
+      point: [{ at: 12, target: "hub", text: "home to 11 or 12 species" }],
       finding: "Yes: most homes overlap",
       beats: [
         { at: 0,   text: "We followed four species. Here are all twelve." },
-        { at: 1.4, text: "Species by species, their homes drop onto the map: {layer.n} of 12, the {layer.species}." },
-        { at: 8,   text: "Where homes overlap, the land glows brighter: home to many species at once." },
-        { at: 10,  text: "It rises into a cloud: land that serves the same species gathers together." },
+        { at: 0.8, text: "First the {focus}: its homes lift off the map as one layer." },
+        { at: 2.6, text: "Then the other species we followed come out of the key: {layer.n} of 12, the {layer.species}." },
+        { at: 6.4, text: "And the rest: {layer.n} of 12, the {layer.species}." },
+        { at: 11,  text: "Where homes overlap, the land glows brighter: home to many species at once." },
+        { at: 13,  text: "It rises into a cloud: land that serves the same species gathers together." },
       ],
       more: "For every dot: how well it fits each of the five habitats, and for which species it is part of a core area or stepping stone. The same machine learning method as the landscape cloud (UMAP) places similar dots together. Large homes of the landscape species (bittern, great reed warbler, lapwing, yellowhammer) overlap with almost everything, which pushes many counts up: their profiles are part of the next round of fixes." },
 
@@ -355,10 +359,10 @@ window.STORY = {
       chapter: "next", ask: "", reveal: 0,
       finding: "Thank you. Questions?",
       beats: [
-        { at: 0, text: "All the data goes back into the question." },
-        { at: 4, text: "And it keeps coming: data last collected on {updated}. Every new export updates this page." },
-        { at: 9, text: "Open the presentation on your own phone: scan the code, or use the link." },
+        { at: 0, text: "Every dot in the cloud is a 40 m piece of Assen: the data comes from the place." },
+        { at: 5, text: "New data keeps landing on the map and rising into the cloud. Last collected on {updated}." },
+        { at: 9, text: "Scan Assen to open the living map in naturebase." },
       ],
-      more: "Everything here is public data, gathered and analysed with naturebase, an open-source tool. The page runs by itself; arrow keys, swipes or the dots move between slides." },
+      more: "Everything here is public data, gathered and analysed with naturebase, an open-source tool. The cloud is the landscape cloud from earlier: each dot travels between its own place on the map and its own place in the cloud. The page runs by itself; arrow keys, swipes or the dots move between slides." },
   ],
 };
