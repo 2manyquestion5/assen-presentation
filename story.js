@@ -151,19 +151,21 @@ window.STORY = {
   ],
 
   // What's next: data within reach (planets drifting closer) and what it would
-  // sharpen. sharpens: the land-cover classes the source describes ("all": everything,
+  // sharpen. size: a rough estimate of how much data it holds, 1 (tiny) to 6 (huge):
+  // it sets the size of its planet. sharpens: the land-cover classes the source describes ("all": everything,
   // "sample": scattered spots); only used to show where its colour rains down.
   // ids: datasets in the catalogue (shown only if the catalogue has
   // them); entries without ids are sources still to add to the harvester.
   next: [
-    { label: "Management type map",        note: "the real nature types, for sharper habitat",       tint: "#8cc98a", sharpens: ["nature", "forest", "public_green"] },
-    { label: "Mowing of verges",           note: "already in green objects, not used yet: flowering verges for pollinators", tint: "#f2a7d0", sharpens: ["public_green"] },
-    { label: "Meadow-bird areas",          note: "true homes for lapwing and yellowhammer",          tint: "#f0cc6a", sharpens: ["farmland"] },
-    { label: "Aerial photos", ids: ["aerial_photos_colour", "aerial_photos_infrared"], note: "check what is really there", tint: "#6aaee6", sharpens: "all" },
-    { label: "Our own observations", ids: ["inaturalist_team_export"], note: "species seen by the team", tint: "#d7b8f0", sharpens: "sample" },
+    { label: "Mowing of verges",           size: 1, note: "already in green objects, not used yet: flowering verges for pollinators", tint: "#f2a7d0", sharpens: ["public_green"] },
+    { label: "Meadow-bird areas",          size: 2, note: "true homes for lapwing and yellowhammer",          tint: "#f0cc6a", sharpens: ["farmland"] },
+    { label: "Management type map",        size: 3, note: "the real nature types, for sharper habitat",       tint: "#8cc98a", sharpens: ["nature", "forest", "public_green"] },
+    { label: "Our own observations", ids: ["inaturalist_team_export"], size: 1, note: "species seen by the team", tint: "#ffb37a", sharpens: "sample" },
+    { label: "Aerial photos", ids: ["aerial_photos_colour", "aerial_photos_infrared"], size: 5, note: "check what is really there", tint: "#6aaee6", sharpens: "all" },
+    { label: "National species database (NDFF)", size: 6, note: "verified sightings of every species; not open, needs a data agreement", tint: "#c9a7f0", sharpens: "sample" },
   ],
   // The address shown (with a QR code) on the last slide. Empty: the page's own address.
-  link: "",
+  link: "https://2manyquestion5.github.io/assen-presentation/",
 
   // Progress: the GES map before this round of fixes (run of 12 December 2026),
   // compared with the current data on slide 9.
@@ -274,14 +276,15 @@ window.STORY = {
       ],
       more: "The GES map combines all species: where homes overlap it becomes core area, where trips overlap a connection. Areas to develop are where a small change would join homes. All totals are inside the municipality. Connections are drawn as straight lines between homes for now; routes along the landscape are a next step in naturebase." },
 
-    { id: "next", seconds: 12, read: 10, title: "What's next",
+    { id: "next", seconds: 16, read: 8, title: "What's next",
       finding: "More data within reach, and a sharper map",
       beats: [
         { at: 0,   text: "The map is a first answer, not the last." },
-        { at: 2,   text: "Data we haven't used yet drifts within reach." },
-        { at: 4,   text: "As each one arrives, its colour rains onto the land it would describe. Choose one to see only that one." },
+        { at: 1.5, text: "Data we haven't used yet comes within reach, each as large as it is." },
+        { at: 3.5, text: "The land it would describe goes dark: that is what is missing now." },
+        { at: 6,   text: "Then the data pours in and fills the gap. Choose one to see only that one." },
       ],
-      more: "The coloured rain shows which kind of land each source describes; it is an illustration, not an analysis result. Also next in naturebase: routes along the landscape instead of straight lines between homes; sharper profiles for the landscape species and the badger; and checks of how robust the patterns are (other window sizes, spatial autocorrelation). Every new export updates this presentation." },
+      more: "Planet sizes are rough estimates of how much data each source holds. Where the data lands shows which kind of land each source describes; it is an illustration, not an analysis result. Also next in naturebase: routes along the landscape instead of straight lines between homes; sharper profiles for the landscape species and the badger; and checks of how robust the patterns are (other window sizes, spatial autocorrelation). Every new export updates this presentation." },
 
     { id: "thanks", seconds: 12, read: 600, title: "Thank you",
       finding: "Thank you. Questions?",
