@@ -21,34 +21,37 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 #question .w{display:inline-block;white-space:nowrap}#question .l{display:inline-block}
 
 /* ---- the HUD, in three places, each with one job ----
-   story (top left): the chapters, the question to guess, then the answer, a caption, and
-                     what we know so far;
-   key (right):      how to read the picture (symbols), the legend with its small bars, one chart;
-   details:          "How we know", a drawer that opens on request. */
-#story{position:fixed;left:24px;top:18px;width:min(400px,33vw);background:rgba(8,19,28,.74);border:1px solid var(--line);border-radius:16px;
-  padding:12px 18px 12px;backdrop-filter:blur(8px);opacity:0;transition:opacity 1.2s}
+   band (top):   the main question and the chapters; the slide's question, which turns into its
+                 answer in the same place; one line of caption. Semi-transparent, few words.
+   key (right):  how to read the picture (symbols), the legend with its small bars, one chart;
+   details:      "How we know", a drawer that opens on request.
+   The picture is framed in the space that is left (see shift()), so the words never cover it. */
+#story{position:fixed;left:24px;right:24px;top:14px;background:rgba(8,19,28,.42);border:1px solid var(--line);border-radius:14px;
+  padding:9px 20px 10px;backdrop-filter:blur(5px);opacity:0;transition:opacity 1.2s;pointer-events:auto}
+#story .top{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 18px}
 #pq{margin:0;font-size:12px;color:var(--soft);font-weight:300}
-#chapters{display:flex;flex-wrap:wrap;gap:1px 10px;margin:5px 0 7px;font-size:11px;white-space:nowrap}#chapters button{flex:none}
-#chapters button{background:none;border:0;padding:0;color:#4f6270;font:inherit;cursor:pointer}
+#chapters{display:flex;flex-wrap:wrap;gap:1px 12px;font-size:11px;white-space:nowrap;margin-left:auto}
+#chapters button{flex:none;position:relative;background:none;border:0;padding:0;color:#4f6270;font:inherit;cursor:pointer}
 #chapters button.done{color:var(--soft)}#chapters button.done::before{content:"✓ "}
 #chapters button.now{color:var(--ink);font-weight:500}
-#ask{margin:0;font-size:18px;line-height:1.3;color:var(--ink);font-weight:400;transition:font-size .8s,color .8s}
-#story.revealed #ask{font-size:13px;color:var(--soft)}
-#find{margin:0;font-weight:500;font-size:18px;line-height:1.3;max-height:0;opacity:0;overflow:hidden;transition:max-height .9s,opacity .9s,margin .9s}
-#story.revealed #find{max-height:5em;opacity:1;margin:4px 0 0}
-#cap{margin:8px 0 0;font-size:14px;color:#c8d4db;line-height:1.45;transition:opacity .3s}
+/* a chapter's answer: under its name on hover, and for a few seconds right after it is answered */
+#chapters button[data-k]::after{content:attr(data-k);position:absolute;right:0;top:120%;padding:4px 9px;border-radius:8px;background:rgba(8,19,28,.92);
+  border:1px solid var(--line);color:var(--ink);font-weight:400;font-size:12px;opacity:0;pointer-events:none;transition:opacity .5s}
+#chapters button.done:hover::after,#chapters button.fresh::after{opacity:1}
+#chapters button.fresh{color:#9fe1cb}
+#story .line{display:grid;margin-top:5px}
+#ask,#find{grid-area:1/1;margin:0;font-size:22px;line-height:1.25;font-weight:400;transition:opacity .9s}
+#find{font-weight:500;opacity:0}#story.revealed #ask{opacity:0}#story.revealed #find{opacity:1}
+#cap{margin:3px 0 0;font-size:14px;color:#c8d4db;line-height:1.4;min-height:1.4em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
 #cap.swap{opacity:0}
-#known{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:13px;color:var(--soft)}
-#known:empty{display:none}
-#known h4{margin:0 0 4px;font-size:11px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:#6f808c}
-#known li{list-style:none;margin:2px 0;transition:color 2s}#known ul{margin:0;padding:0}#known li::before{content:"✓ ";color:#9fe1cb}
-#known li.new{color:var(--ink)}
-/* during the talk only the newest line shows (hover for all); on the answer and the last slide, all of it */
-#story:not(.allknown) #known li:not(:last-child){display:none}#story:not(.allknown) #known:hover li{display:list-item}#story{pointer-events:auto}
+/* what we know so far: only on the last slide, as one line of answers */
+#known{display:none;margin-top:6px;font-size:13px;color:var(--soft)}
+#story.allknown #known{display:block}#known h4{display:none}
+#known ul{margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2px 16px}#known li{list-style:none}#known li::before{content:"✓ ";color:#9fe1cb}
 body.quiet #cap,body.quiet #known{display:none}
 
-#panel{position:fixed;right:24px;top:50%;transform:translateY(-50%);width:min(330px,27vw);max-height:86vh;display:flex;flex-direction:column;
-  background:rgba(8,19,28,.8);border:1px solid var(--line);border-radius:16px;padding:14px 18px 12px;backdrop-filter:blur(8px);opacity:0;transition:opacity 1.2s;pointer-events:none}
+#panel{position:fixed;right:24px;top:calc(var(--band,110px) + 12px);width:320px;max-height:calc(100vh - var(--band,110px) - 70px);display:flex;flex-direction:column;
+  background:rgba(8,19,28,.55);border:1px solid var(--line);border-radius:16px;padding:14px 18px 12px;backdrop-filter:blur(8px);opacity:0;transition:opacity 1.2s;pointer-events:none}
 #panel.map{pointer-events:auto}
 #ptitle{font-weight:400;font-size:12px;color:var(--soft);margin:0 0 8px;letter-spacing:.02em;text-transform:uppercase;flex:none}
 #howto{flex:none;margin:0 0 10px;font-size:12px;color:#c8d4db}#howto:empty{display:none}
@@ -78,17 +81,17 @@ body.quiet #cap,body.quiet #known{display:none}
 #summary{display:none}#summary .row{white-space:nowrap;color:var(--ink);font-weight:500;max-height:30px;opacity:1;padding:3px 0}
 #summary .row b{width:9px;height:9px}#summary .row span:last-child{color:var(--soft);font-weight:400;font-size:13px}
 #panel.done #flow{display:none}#panel.done #summary{display:block}
-#panel.end #list{display:none}#panel.end{width:min(400px,32vw)}
+#panel.end #list{display:none}#panel.end{width:min(380px,30vw)}
 #legend{display:none}#panel.map #flow,#panel.map #summary{display:none}#panel.map #legend{display:block}
 /* the legend: one row per class; a lit row lights that class everywhere; a thin bar shows how much */
-#legend .lh,#legend .lg{display:grid;grid-template-columns:12px 1fr auto auto;gap:2px 10px;align-items:center}
+#legend .lh,#legend .lg{display:grid;grid-template-columns:12px 1fr auto auto;gap:2px 8px;align-items:center}
 #legend .lh{font-size:12px;color:var(--soft);padding-bottom:4px}#legend .lh span{text-align:right}
 #legend .lg{padding:3px 6px;margin:0 -6px;border-radius:8px;cursor:pointer;transition:opacity .4s,background .4s}
 #legend .lg:hover{background:rgba(255,255,255,.05)}
 #legend .lg b{width:10px;height:10px;border-radius:50%}
-#legend .nm{color:var(--ink)}#legend .nm i{display:block;font-style:normal;font-size:12px;color:var(--soft);line-height:1.3}
+#legend .nm{color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#legend .nm i{display:block;font-style:normal;font-size:12px;color:var(--soft);line-height:1.3;white-space:normal}
 #legend .nb{font-variant-numeric:tabular-nums;color:var(--soft);text-align:right;min-width:3.2em;font-size:13px}
-#legend .bar{display:flex;width:64px;height:6px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.06)}
+#legend .bar{display:flex;width:44px;height:6px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.06)}
 #legend .bar i{display:block;height:100%}
 #legend.some .lg{opacity:.35}#legend.some .lg.lit{opacity:1;background:rgba(255,255,255,.07)}
 #legend .lg.later{display:none}#legend .lg.waiting{opacity:.35}#legend .lg.sending{background:rgba(255,255,255,.09)}
@@ -97,7 +100,7 @@ body.quiet #cap,body.quiet #known{display:none}
 #legend.compact .nm i{display:none}#legend.compact .lg.lit .nm i{display:block}
 #chart{margin-top:10px}#chart:empty{display:none}#chart svg{display:block;width:100%;height:auto}
 #chart text{font:12px "Hanken Grotesk",sans-serif;fill:var(--soft)}
-#chart .qrA{margin:2px 0 8px;display:flex;justify-content:center}#chart .qrA svg{display:block;width:100%;height:auto;max-height:min(66vh,540px)}
+#chart .qrA{margin:2px 0 8px;display:flex;justify-content:center}#chart .qrA svg{display:block;width:100%;height:auto;max-height:min(calc(100vh - var(--band,110px) - 200px),540px)}
 #chart .qrA circle{transform:translate(var(--dx),var(--dy));opacity:0;transition:transform 1.9s cubic-bezier(.2,.7,.2,1),opacity 1.4s}
 #chart .qrA .plate,#chart .qrA rect{opacity:0;transition:opacity 1s 1.2s}
 #chart .qrA.in circle{transform:none;opacity:1}#chart .qrA.in circle.s{opacity:.8}#chart .qrA.in .plate,#chart .qrA.in rect{opacity:1}
@@ -123,9 +126,9 @@ body.idle #nav{opacity:.25}
 /* phones and tall windows: the panel becomes a sheet at the bottom; tap the finding to fold it */
 @media (max-width:760px),(max-aspect-ratio:1/1){
   #panel{left:0;right:0;bottom:0;top:auto;transform:none;width:auto;max-height:40vh;border-radius:16px 16px 0 0;padding:10px 16px 10px;pointer-events:auto}
-  #story{left:8px;right:8px;top:38px;width:auto;padding:8px 12px}
-  #ask,#find{font-size:16px}#story.revealed #ask{font-size:12px}#cap{font-size:13px;margin-top:4px}
-  #known,#pq{display:none}#chapters{margin:0 0 4px;font-size:11px}
+  #story{left:8px;right:8px;top:38px;padding:7px 12px 8px}
+  #ask,#find{font-size:16px}#cap{font-size:13px;white-space:normal;min-height:0}
+  #known,#pq,#story.allknown #known{display:none}#chapters{margin:0;font-size:11px}#chapters button[data-k]::after{display:none}
   #howto{display:none}#ptitle{cursor:pointer}
   #panel.folded #list,#panel.folded #chart{display:none}
   #moreBtn{right:auto;left:8px;bottom:auto;top:8px}#drawer{right:8px;left:8px;width:auto;top:44px;bottom:auto}
@@ -140,7 +143,7 @@ body.idle #nav{opacity:.25}
 </style>
 <div id="stage"></div>
 <div id="question"><h1 id="q"></h1></div>
-<div id="story"><p id="pq"></p><div id="chapters"></div><p id="ask"></p><h3 id="find"></h3><p id="cap"></p><div id="known"></div></div>
+<div id="story"><div class="top"><p id="pq"></p><div id="chapters"></div></div><div class="line"><p id="ask"></p><h3 id="find"></h3></div><p id="cap"></p><div id="known"></div></div>
 <div id="panel">
   <h2 id="ptitle"></h2><div id="howto"></div>
   <div id="list"><div id="flow"></div><div id="summary"></div><div id="legend"></div></div>
@@ -409,18 +412,19 @@ const CH=STORY.chapters||[];
 const chapterOf=k=>CH.findIndex(c=>c.id===SC[k].chapter);
 const lastOfChapter=c=>{let k=-1;SC.forEach((s,i)=>{if(s.chapter===CH[c].id)k=i});return k};
 chaptersEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=+b.dataset.c,first=SC.findIndex(s=>s.chapter===CH[c].id);if(first>=0){setAuto(false);go(first,0)}});
-function storyFor(k,t){const sc=SC[k],c=chapterOf(k),revealed=t>=(sc.reveal??0);
-  storyEl.classList.toggle('allknown',sc.id==='answer'||sc.id==='thanks');
-  storyEl.classList.toggle('revealed',revealed&&!!sc.ask);
-  // the chapter line: done, now, still to come
-  const chapKey=c+'|'+revealed;if(chapKey!==shownChap){shownChap=chapKey;
-    chaptersEl.innerHTML=CH.map((ch,i)=>{const done=i<c||(i===c&&k===lastOfChapter(c)&&revealed);return `<button data-c="${i}" class="${done?'done':i===c?'now':''}">${esc(ch.label)}</button>`}).join('')}
+const freshUntil={};
+function storyFor(k,t){const sc=SC[k],c=chapterOf(k),revealed=t>=(sc.reveal??0)||!sc.ask;
+  storyEl.classList.toggle('allknown',sc.id==='thanks');
+  storyEl.classList.toggle('revealed',revealed);
+  const isDone=i=>i<c||(i===c&&k===lastOfChapter(c)&&revealed);
+  // a chapter answered just now shows its answer under its name for a few seconds
+  const now=performance.now();CH.forEach((ch,i)=>{if(i===c&&isDone(i)&&freshUntil[i]===undefined){freshUntil[i]=now+4500;setTimeout(()=>shownChap='',4600)}if(!isDone(i))delete freshUntil[i]});
+  const chapKey=c+'|'+revealed+'|'+CH.map((_,i)=>freshUntil[i]>now?1:0).join('');if(chapKey!==shownChap){shownChap=chapKey;
+    chaptersEl.innerHTML=CH.map((ch,i)=>{const done=isDone(i);return `<button data-c="${i}" ${done?`data-k="${esc(fill(ch.known||''))}"`:''} class="${done?'done':i===c?'now':''} ${freshUntil[i]>now?'fresh':''}">${esc(ch.label)}</button>`}).join('')}
   setText(askEl,fill(sc.ask||''),'_t');setText(findEl,fill(sc.finding||''),'_t');
-  // what we know so far: one line per answered chapter
-  const known=CH.filter((ch,i)=>i<c||(i===c&&k===lastOfChapter(c)&&revealed)).map(ch=>fill(ch.known||''));
-  if(known.join('|')!==knownShown.join('|')){const fresh=known.filter(x=>!knownShown.includes(x));knownShown=known;
-    knownEl.innerHTML=known.length?`<h4>What we know so far</h4><ul>${known.map(x=>`<li class="${fresh.includes(x)?'new':''}">${esc(x)}</li>`).join('')}</ul>`:'';
-    setTimeout(()=>knownEl.querySelectorAll('li.new').forEach(li=>li.classList.remove('new')),2500)}}
+  // what we know so far: all chapters' answers, shown on the last slide
+  const known=CH.filter((ch,i)=>isDone(i)).map(ch=>fill(ch.known||''));
+  if(known.join('|')!==knownShown.join('|')){knownShown=known;knownEl.innerHTML=known.length?`<ul>${known.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}}
 
 // ---- how to read: the symbols on screen in this slide, each with what it means
 const SYM=STORY.symbols||{};
@@ -471,7 +475,7 @@ function callouts(sc,t){const pts=(sc.point||[]).filter(p=>t>=p.at&&t<p.at+5.5);
   if(!pts.length){if(callKey){callKey='';callEl.innerHTML=''}return}callKey='x';
   callEl.innerHTML=pts.map(p=>{const ck=sc.id+'|'+p.target+'|'+curFocus;const w=targetCache[ck]||(targetCache[ck]=targetOf(p.target));if(!w)return '';
     const [x,y,ok]=toScreen(w);if(!ok)return '';const a=Math.min(span(t,p.at,p.at+.5),1-span(t,p.at+4.5,p.at+5.5));
-    const left=x>innerWidth*.55,lx=x+(left?-60:60),ly=y-46;
+    const keyX=sheet.matches?innerWidth:innerWidth-panel.offsetWidth-48,left=x>Math.min(innerWidth*.55,keyX-200),lx=x+(left?-60:60),ly=y-46;
     return `<g opacity="${a.toFixed(2)}"><circle cx="${x}" cy="${y}" r="7" fill="none" stroke="#eef4f6" stroke-width="1.2"/><line x1="${x+(left?-5:5)}" y1="${y-5}" x2="${lx}" y2="${ly}" stroke="#eef4f6" stroke-width=".8"/>
       <text x="${lx+(left?-4:4)}" y="${ly-4}" text-anchor="${left?'end':'start'}">${esc(fill(p.text))}</text></g>`}).join('')}
 // ---- place names: a few, to set the scene, then they fade away
@@ -528,7 +532,7 @@ function setLegend(mode,force){if(mode===legendMode&&!force)return;marked=undefi
   legendEl.innerHTML=(LHEAD[mode]?`<div class="lhead">${LHEAD[mode]}</div>`:'')+(mode==='share'?`<div class="lh"><span></span><span></span><span>Assen</span><span>Around</span></div>`:'')+legendRows(mode).map(r=>
     `<div class="lg" data-v="${r.v}"><b style="background:${r.colour}"></b><span class="nm">${esc(r.label)}${r.sub?`<i>${esc(r.sub)}</i>`:''}</span>${r.right||''}</div>`).join('')+toggle;
   legendEl.querySelectorAll('.lg').forEach(e=>{if(e.children.length<4)e.insertAdjacentHTML('beforeend','<span></span>'.repeat(4-e.children.length))});
-  legendEl.classList.toggle('compact',family(mode)==='species'||family(mode)==='ges'||mode==='kinds');markLit()}
+  legendEl.classList.add('compact');markLit()}
 function markLit(v=lit){marked=v;legendEl.classList.toggle('some',v!==null);legendEl.querySelectorAll('.lg').forEach(e=>e.classList.toggle('lit',+e.dataset.v===v))}
 // in the species legend the row in focus is always marked, also while cycling
 function markFocus(f){if(marked!==f||!legendEl.classList.contains('some'))markLit(f)}
@@ -616,9 +620,15 @@ function cameraAt(t){const k=span(t,4,24);const a=0.05*t+Math.PI*2*ease(k);const
   camPos.set(Math.sin(a)*dist,Math.sin(Math.PI*k)*70+Math.sin(t*.12)*12,Math.cos(a)*dist);camera.position.copy(camPos);look.set(0,0,0);camera.lookAt(look);camera.updateMatrixWorld()}
 function place(k){camera.position.lerpVectors(hand.pos,P,k);look.lerpVectors(hand.look,L,k);camera.lookAt(look);camera.updateMatrixWorld()}
 // the scene sits beside the panel on the right (or above the bottom sheet): shift the picture by half the panel's size
-function shift(a){const side=!sheet.matches,sx=side?Math.round(a*(panel.offsetWidth+24)/2):0,sy=Math.round(a*((side?storyEl.offsetHeight*.25:storyEl.offsetHeight/2-panel.offsetHeight/2)));
-  const key=sx+'|'+sy;if(key===shiftNow)return;shiftNow=key;
-  if(sx||sy)camera.setViewOffset(innerWidth,innerHeight,sx,-sy,innerWidth,innerHeight);else camera.clearViewOffset();camera.updateProjectionMatrix()}
+// The picture is framed in what the HUD leaves free: below the band, left of the key. Shift the picture
+// to the middle of that space, and zoom out just enough that what fitted the whole window fits there.
+let zoomNow=1;
+function shift(a){const side=!sheet.matches,band=storyEl.offsetTop+storyEl.offsetHeight;
+  if(side)document.documentElement.style.setProperty('--band',band+'px');
+  const pw=panel.offsetWidth+24,sx=side?Math.round(a*pw/2):0,sy=Math.round(a*(side?band/2:storyEl.offsetHeight/2-panel.offsetHeight/2));
+  const fit=side?Math.min((innerWidth-pw-24)/innerWidth,(innerHeight-band-16)/innerHeight):1,z=+(1+(clamp(fit*1.12,.7,1)-1)*a).toFixed(3);
+  const key=sx+'|'+sy+'|'+z;if(key===shiftNow)return;shiftNow=key;
+  camera.zoom=z;if(sx||sy)camera.setViewOffset(innerWidth,innerHeight,sx,-sy,innerWidth,innerHeight);else camera.clearViewOffset();camera.updateProjectionMatrix()}
 // north is -z on the map; project north and east from the map's centre to see how they lie on screen
 const compassEl=$('compass'),needle=$('needle'),scaleBar=compassEl.querySelector('#scale i'),scaleTxt=compassEl.querySelector('#scale span');
 const pScr=(x,z)=>{v.set(x,GROUND,z).project(camera);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]};
