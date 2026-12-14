@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Assen, a question and its data</title>
-<meta name="claude:search" content="A data presentation about nature in Assen. A question pulls every collected dataset into a small planet; the planet rains down into a land-use map of Assen and its surroundings; the map condenses into two rings of land-use shares; the rings tear loose into a 3D cloud of kinds of landscape, which flies home to the map. A linked legend lights one class in every view. Move with the arrow keys; keys 1 to 8 light a legend row.">
+<meta name="claude:search" content="A self-running data presentation about nature in Assen. A question pulls every collected dataset into a planet that rains down into a land-cover map; the map condenses into rings, becomes a cloud of kinds of landscape, then shows what species need, where they live, how they move, and finally the ecological structure. A side panel narrates each slide with a finding, captions, a linked legend and small charts. Arrow keys, swipes or the dots move between slides.">
 <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#08131c;--ink:#eef4f6;--soft:#93a8b6}
+:root{color-scheme:dark;--bg:#08131c;--ink:#eef4f6;--soft:#93a8b6;--line:rgba(255,255,255,.08)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow:hidden;cursor:default}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -17,15 +17,22 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 <style>
 #stage{position:fixed;inset:0}
 #question{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;padding:0 6vw}
-#question h1{margin:0;font-weight:300;font-size:clamp(30px,4.4vw,64px);line-height:1.15;text-align:center;max-width:16em}
+#question h1{margin:0;font-weight:300;font-size:clamp(28px,4.4vw,64px);line-height:1.15;text-align:center;max-width:16em}
 #question .w{display:inline-block;white-space:nowrap}#question .l{display:inline-block}
-#frame{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-#frame text{fill:var(--ink);font:300 clamp(22px,2.4vw,34px) "Hanken Grotesk",sans-serif}
-/* the quiet place for words: one calm panel at the side, never inside the moving scene */
-#panel{position:fixed;left:28px;top:50%;transform:translateY(-50%);width:min(330px,28vw);max-height:78vh;display:flex;flex-direction:column;
-  background:rgba(8,19,28,.78);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:18px 20px;backdrop-filter:blur(8px);opacity:0;transition:opacity 1.2s;pointer-events:none}
-#panel h2{font-weight:400;font-size:13px;color:var(--soft);margin:0 0 8px;letter-spacing:.01em}
-#list{overflow:hidden;scroll-behavior:smooth;font-size:14px;line-height:1.4}
+
+/* ---- the HUD: one calm panel for every word on screen, never inside the moving scene ----
+   top to bottom: the question, the slide's topic, its finding, a caption that follows
+   the movement, the list or legend (with small bars), one chart, and "how we know". */
+#panel{position:fixed;left:28px;top:50%;transform:translateY(-50%);width:min(340px,29vw);max-height:88vh;display:flex;flex-direction:column;
+  background:rgba(8,19,28,.8);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;backdrop-filter:blur(8px);opacity:0;transition:opacity 1.2s;pointer-events:none}
+#panel.map{pointer-events:auto}
+#pq{margin:0 0 10px;font-size:12px;color:var(--soft);font-weight:300;transition:opacity 1s}
+#ptitle{font-weight:400;font-size:12px;color:var(--soft);margin:0;letter-spacing:.02em;text-transform:uppercase}
+#find{margin:2px 0 6px;font-weight:500;font-size:18px;line-height:1.3}
+#cap{margin:0 0 12px;font-size:14px;color:#c8d4db;line-height:1.45;min-height:2.9em;transition:opacity .3s}
+#cap.swap{opacity:0}
+#pq,#ptitle,#find,#cap{flex:none}
+#list{overflow:hidden;scroll-behavior:smooth;font-size:14px;line-height:1.4;flex:0 1 auto}
 .row{display:flex;align-items:center;gap:8px;color:var(--soft);max-height:0;opacity:0;overflow:hidden;transition:opacity .8s,max-height .8s}
 .row.on{max-height:24px;opacity:1}
 .row b{width:7px;height:7px;border-radius:50%;flex:none}
@@ -33,30 +40,58 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 #summary{display:none}#summary .row{white-space:nowrap;color:var(--ink);font-weight:500;max-height:30px;opacity:1;padding:3px 0}
 #summary .row b{width:9px;height:9px}#summary .row span:last-child{color:var(--soft);font-weight:400;font-size:13px}
 #panel.done #flow{display:none}#panel.done #summary{display:block}
-#legend,#pnote{display:none}#panel.map #flow,#panel.map #summary{display:none}#panel.map #legend,#panel.map #pnote{display:block}
-#panel.map{pointer-events:auto}
-/* the legend: one row per class; a lit row lights that class everywhere */
-#legend .lh,#legend .lg{display:grid;grid-template-columns:12px 1fr auto auto;gap:4px 10px;align-items:center}
+#legend{display:none}#panel.map #flow,#panel.map #summary{display:none}#panel.map #legend{display:block}
+/* the legend: one row per class; a lit row lights that class everywhere; a thin bar shows how much */
+#legend .lh,#legend .lg{display:grid;grid-template-columns:12px 1fr auto auto;gap:2px 10px;align-items:center}
 #legend .lh{font-size:12px;color:var(--soft);padding-bottom:4px}#legend .lh span{text-align:right}
-#legend .lg{padding:4px 6px;margin:0 -6px;border-radius:8px;cursor:pointer;transition:opacity .4s,background .4s}
+#legend .lg{padding:3px 6px;margin:0 -6px;border-radius:8px;cursor:pointer;transition:opacity .4s,background .4s}
 #legend .lg:hover{background:rgba(255,255,255,.05)}
-#legend .lg b{width:10px;height:10px;border-radius:50%}#legend .lg b.area{border-radius:2px}#legend .lg b.line{height:3px;border-radius:2px}
+#legend .lg b{width:10px;height:10px;border-radius:50%}
 #legend .nm{color:var(--ink)}#legend .nm i{display:block;font-style:normal;font-size:12px;color:var(--soft);line-height:1.3}
-#legend .nb{font-variant-numeric:tabular-nums;color:var(--soft);text-align:right;min-width:3.2em}
+#legend .nb{font-variant-numeric:tabular-nums;color:var(--soft);text-align:right;min-width:3.2em;font-size:13px}
+#legend .bar{display:flex;width:64px;height:6px;border-radius:3px;overflow:hidden;background:rgba(255,255,255,.06)}
+#legend .bar i{display:block;height:100%}
 #legend.some .lg{opacity:.35}#legend.some .lg.lit{opacity:1;background:rgba(255,255,255,.07)}
 #legend.compact .nm i{display:none}#legend.compact .lg.lit .nm i{display:block}
-#pnote{font-size:12px;color:var(--soft);margin-top:12px;line-height:1.4}
-@media(max-width:760px){#panel{display:none}}
-#dots{position:fixed;right:18px;bottom:16px;display:flex;gap:6px;opacity:.5;transition:opacity 1s}
-#dots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.25)}#dots i.on{background:rgba(255,255,255,.8)}
-body.idle #dots{opacity:0}
+#chart{margin-top:10px}#chart:empty{display:none}#chart svg{display:block;width:100%;height:auto}
+#chart text{font:12px "Hanken Grotesk",sans-serif;fill:var(--soft)}
+#more{margin-top:10px;font-size:12px;color:var(--soft);border-top:1px solid var(--line);padding-top:8px}
+#more summary{cursor:pointer;list-style:none;color:var(--soft)}#more summary::before{content:"▸ ";}#more[open] summary::before{content:"▾ "}
+#more p{margin:6px 0 0;line-height:1.45;max-height:30vh;overflow:auto}
+body.quiet #cap,body.quiet #more{display:none}
+/* the corner inset: a second, small view of the same dots */
+#inset{position:fixed;right:24px;bottom:56px;width:200px;height:170px;border-radius:12px;background:rgba(8,19,28,.8);border:1px solid var(--line);opacity:0;transition:opacity 1s;pointer-events:none}
+#insetLabel{position:fixed;right:24px;bottom:34px;width:200px;text-align:center;font-size:12px;color:var(--soft);opacity:0;transition:opacity 1s}
+/* moving between slides: small dots, each one clickable, and a quiet play/pause */
+#nav{position:fixed;right:14px;bottom:10px;display:flex;align-items:center;gap:2px;opacity:.6;transition:opacity 1s}
+body.idle #nav{opacity:.25}
+#nav button{background:none;border:0;padding:6px;cursor:pointer;color:var(--soft);font:12px "Hanken Grotesk",sans-serif;line-height:1}
+#dots{display:flex}
+#dots button::before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25)}
+#dots button.on::before{background:rgba(255,255,255,.85)}#dots button:hover::before{background:rgba(255,255,255,.6)}
+#play{width:26px}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:var(--soft)}
+/* phones and tall windows: the panel becomes a sheet at the bottom; tap the finding to fold it */
+@media (max-width:760px),(max-aspect-ratio:1/1){
+  #panel{left:0;right:0;bottom:0;top:auto;transform:none;width:auto;max-height:48vh;border-radius:16px 16px 0 0;padding:12px 16px 10px;pointer-events:auto}
+  #find{font-size:16px;cursor:pointer}#cap{font-size:13px;min-height:0}
+  #panel.folded #list,#panel.folded #chart,#panel.folded #more{display:none}
+  #list{overflow-y:auto}#chart{flex:none}
+  #inset,#insetLabel{display:none}
+  #nav{top:8px;bottom:auto}
+  #nav button{padding:9px 7px}
+}
 </style>
 <div id="stage"></div>
 <div id="question"><h1 id="q"></h1></div>
-<svg id="frame" aria-hidden="true"></svg>
-<div id="panel"><h2 id="ptitle"></h2><div id="list"><div id="flow"></div><div id="summary"></div><div id="legend"></div></div><p id="pnote"></p></div>
-<div id="dots"></div>
+<div id="panel">
+  <p id="pq"></p><h2 id="ptitle"></h2><h3 id="find"></h3><p id="cap"></p>
+  <div id="list"><div id="flow"></div><div id="summary"></div><div id="legend"></div></div>
+  <div id="chart"></div>
+  <details id="more"><summary>How we know</summary><p></p></details>
+</div>
+<canvas id="inset" width="400" height="340"></canvas><div id="insetLabel">Where it lies in Assen</div>
+<div id="nav"><button id="play" title="Play or pause (P)" aria-label="Play or pause"></button><div id="dots"></div></div>
 <div id="load">Loading…</div>
 <script src="story.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -69,6 +104,7 @@ const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
 const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const span=(t,a,b)=>clamp((t-a)/(b-a));            // 0 before a, 1 after b
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sheet=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)');   // panel at the bottom?
 
 Promise.all(['data/harvest.json','data/landcover.json','data/area_outline.geojson','data/rings.json','data/landscape.json','data/needs.json','data/ges.json'].map(u=>fetch(u).then(r=>r.json()))).then(([H,LC,OUT,RINGS,LS,ND,GD])=>{
 document.getElementById('load').remove();
@@ -88,13 +124,14 @@ const PULL0=4.5,PULL1=19;const slotW=sets.map(h=>Math.sqrt(h.n)),slotSum=slotW.r
 let acc=0;sets.forEach((h,i)=>{h.t0=PULL0+(PULL1-PULL0)*acc/slotSum;acc+=slotW[i];h.slot=(PULL1-PULL0)*slotW[i]/slotSum});
 
 // ---------------------------------------------------------------- 3D setup
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,sheet.matches?1.5:2));
 document.getElementById('stage').appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color('#08131c');scene.fog=new THREE.Fog('#08131c',500,1150);
 const camera=new THREE.PerspectiveCamera(40,1,1,3000);
-let frameDirty=true;
-function size(){renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();frameDirty=true}
-addEventListener('resize',size);size();
+// in a tall window the picture would be cut at the sides: widen the view instead
+function size(){renderer.setSize(innerWidth,innerHeight);const asp=innerWidth/innerHeight;camera.aspect=asp;
+  camera.fov=asp<1.3?Math.min(80,2*Math.atan(Math.tan(20*Math.PI/180)*1.3/asp)*180/Math.PI):40;camera.updateProjectionMatrix();shiftNow=-1}
+let shiftNow=-1;addEventListener('resize',size);size();
 const rnd=(()=>{let s=19;return()=>(s=(s*16807)%2147483647)/2147483647})();
 const gauss=()=>{let u=0,v=0;while(!u)u=rnd();while(!v)v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(6.283*v)};
 const dotTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);
@@ -104,6 +141,7 @@ function pointsObject(n,size,opacity){const g=new THREE.BufferGeometry();const p
   g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));
   const m=new THREE.PointsMaterial({size,map:dotTex,vertexColors:true,transparent:true,opacity,depthWrite:false});const o=new THREE.Points(g,m);scene.add(o);return {o,g,p,c,m}}
 const shell=(a,b)=>new THREE.Vector3(gauss(),gauss()*.6,gauss()).normalize().multiplyScalar(a+rnd()*(b-a));
+const hex=h=>{const c=new THREE.Color(h);return [c.r,c.g,c.b]};
 
 // ---------------------------------------------------------------- the data space
 // A drifting field of data around the point; far stars behind it.
@@ -114,8 +152,9 @@ const fieldBase=field.p.slice();
 for(let i=0;i<NEAR+STARS;i++){const k=i<NEAR?.7:.45+rnd()*.3;field.c.set([FAINT.r*k,FAINT.g*k,FAINT.b*k],i*3)}
 
 // ---------------------------------------------------------------- the planet
-// A filled globe. Each catalogue group is a continent running through it like
-// a wedge; inside a group, each dataset takes its own band, in harvest order.
+// A filled globe that grows evenly from the middle out. Depth is time: what arrives
+// first lies near the core, what arrives last at the surface. Direction is mostly
+// random, gently pulled toward its group's side, so the groups show as soft regions.
 const R=64;
 const dirs=[];for(let i=0;i<PN;i++){const y=1-2*(i+.5)/PN,r=Math.sqrt(1-y*y),a=i*2.39996;dirs.push(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r))}
 const front={zones:[.6,.1,.8],bottlenecks:[-.6,-.2,.78],species:[0,.62,.78],qualities:[.22,-.62,.76],plans:[-.5,.5,.7],boundary:[.62,-.46,.64]};
@@ -132,8 +171,12 @@ for(let i=0;i<PN;i++)if(!setOf[i])setOf[i]=sets[0];
 const planet=pointsObject(PN,2.5,1);
 const start=new Float32Array(PN*3),target=new Float32Array(PN*3),delay=new Float32Array(PN),jit=new Float32Array(PN),col=[];
 for(let i=0;i<PN;i++){const s=shell(110,380);start.set([s.x,s.y,s.z],i*3);
-  const tg=dirs[i].clone().multiplyScalar(R*Math.pow(rnd(),1/3));target.set([tg.x,tg.y,tg.z],i*3);
   const h=setOf[i];delay[i]=h.t0+rnd()*Math.max(.6,h.slot);jit[i]=.82+rnd()*.36;col.push(new THREE.Color(groupOf[gOf[i]].colour))}
+// depth by arrival: rank every point by when it arrives; the n-th of N sits at radius R*cbrt(n/N),
+// which fills the globe evenly from the core outward
+[...Array(PN).keys()].sort((a,b)=>delay[a]-delay[b]).forEach((i,rank)=>{const r=R*Math.cbrt(clamp((rank+.5)/PN+gauss()*.05,.002,1));
+  const d=new THREE.Vector3(gauss(),gauss(),gauss()).normalize().addScaledVector(gCentre[gOf[i]],.75).normalize();
+  target.set([d.x*r,d.y*r,d.z*r],i*3)});
 planet.p.set(start);
 const core=new THREE.Mesh(new THREE.SphereGeometry(2.4,24,16),new THREE.MeshBasicMaterial({color:'#eafff8',transparent:true,opacity:0}));scene.add(core);
 const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:dotTex,color:'#9fe1cb',transparent:true,opacity:0,depthWrite:false}));halo.scale.set(26,26,1);scene.add(halo);
@@ -148,7 +191,7 @@ const far=STORY.distant.filter(d=>d.ids.some(id=>byId[id])).map((d,k)=>{const n=
 
 // ================================================================ the map dots
 // One dot per land-cover square: every 40 m inside Assen, every 120 m around it.
-// The same dots travel through slides 2 to 5: map, rings, cloud, map again.
+// The same dots travel through slides 2 to 9: map, rings, cloud, map again.
 // Each dot keeps its own index i everywhere, so it is always the same piece of land.
 const MS=1/40,GROUND=-150,[X0,Y0]=(()=>{const c=OUT.features[0].geometry;let sx=0,sy=0,n=0;(c.type==='Polygon'?[c.coordinates]:c.coordinates).forEach(p=>p[0].forEach(([x,y])=>{sx+=x;sy+=y;n++}));return [sx/n,sy/n]})();
 const mx=x=>(x-X0)*MS,mz=y=>-(y-Y0)*MS;
@@ -161,6 +204,7 @@ const NIN=mapDots.findIndex(d=>!d[3]);
 const mapOut=(()=>{if(NIN<0)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',map.g.attributes.position);g.setAttribute('color',map.g.attributes.color);
   g.setDrawRange(NIN,MN-NIN);map.g.setDrawRange(0,NIN);const m=map.m.clone();m.size=4.4;const o=new THREE.Points(g,m);scene.add(o);return {o,m}})();
 const showMap=(vis,op)=>{map.o.visible=vis;map.m.opacity=op;if(mapOut){mapOut.o.visible=vis;mapOut.m.opacity=op}};
+const insideOf=Uint8Array.from(mapDots,d=>d[3]?1:0),NINS=insideOf.reduce((a,b)=>a+b,0);
 
 // zones: 0 is Assen; zone k lies between dashed ring k-1 and ring k (beyond the last ring: the last zone)
 const ringPolys=RINGS.rings;
@@ -169,31 +213,32 @@ const NZ=ringPolys.length;
 const zone=new Uint8Array(MN),cls=new Uint8Array(MN),kindOf=new Uint8Array(MN);
 mapDots.forEach(([x,y,c,ins],i)=>{cls[i]=c;kindOf[i]=LS.kind[i]||0;if(ins)return;const k=ringPolys.findIndex(p=>inPoly(x,y,p));zone[i]=k<0?NZ:k+1});
 const ZB=[1.12,1,.92,.84,.76,.68];                    // brightness per zone: further out, quieter
-const ZT=z=>10+(z-1)*1.7;                              // when zone z starts to rain (slide 2)
+const ZT=z=>8+(z-1)*1.3;                               // when zone z starts to rain (slide 2)
+const CEIL=GROUND+560;                                 // the cloud ceiling, above the camera: the planet rises into it, then rains down (slide 2)
 
 // colours, as plain numbers (r,g,b per dot)
-const hex=h=>{const c=new THREE.Color(h);return [c.r,c.g,c.b]};
 const kinds=LS.kinds.map((k,j)=>({...k,i:j,colour:STORY.kinds[k.label]||STORY.spare[j%STORY.spare.length]}));
 const luCol=luIndex.map(id=>hex((luStory[id]||{colour:'#555'}).colour)),kCol=kinds.map(k=>hex(k.colour));
 const cA=new Float32Array(MN*3),cLand=new Float32Array(MN*3),cRing=new Float32Array(MN*3),cKind=new Float32Array(MN*3),cBlob=new Float32Array(MN*3);
-// positions: from the planet (mFrom), on the map (mTo), in the two rings (rTo), in the cloud (bTo)
-const mFrom=new Float32Array(MN*3),mTo=new Float32Array(MN*3),rTo=new Float32Array(MN*3),bTo=new Float32Array(MN*3);
-const mDelay=new Float32Array(MN),rDelay=new Float32Array(MN),bDelay=new Float32Array(MN),hDelay=new Float32Array(MN),lift=new Float32Array(MN);
+// positions: from the planet (mFrom), in the cloud ceiling (cTo), on the map (mTo), in the two rings (rTo), in the cloud (bTo)
+const mFrom=new Float32Array(MN*3),cTo=new Float32Array(MN*3),mTo=new Float32Array(MN*3),rTo=new Float32Array(MN*3),bTo=new Float32Array(MN*3);
+const cDelay=new Float32Array(MN),mDelay=new Float32Array(MN),rDelay=new Float32Array(MN),bDelay=new Float32Array(MN),hDelay=new Float32Array(MN),lift=new Float32Array(MN);
 const BLOB=new THREE.Vector3(0,GROUND+200,0),BS=1.1;
 mapDots.forEach(([x,y,c,ins],i)=>{const o=i*3,j=Math.floor(rnd()*PN)*3;
   mFrom.set([target[j],target[j+1],target[j+2]],o);cA.set([col[j/3].r,col[j/3].g,col[j/3].b],o);
-  mTo.set([mx(x),GROUND,mz(y)],o);
+  mTo.set([mx(x),GROUND,mz(y)],o);cTo.set([mx(x),CEIL+gauss()*5,mz(y)],o);
   const z=zone[i],b=ZB[Math.min(z,ZB.length-1)],lc=luCol[c];
   cLand.set([lc[0]*b,lc[1]*b,lc[2]*b],o);
   const rb=ins?1.1:.95;cRing.set([lc[0]*rb,lc[1]*rb,lc[2]*rb],o);
   const kc=kCol[kindOf[i]],kb=ins?1.08:.3+.65*b;cKind.set([kc[0]*kb,kc[1]*kb,kc[2]*kb],o);cBlob.set([kc[0]*1.05,kc[1]*1.05,kc[2]*1.05],o);
   bTo.set([BLOB.x+LS.pos[o]*BS,BLOB.y+LS.pos[o+1]*BS,BLOB.z+LS.pos[o+2]*BS],o);
-  // slide 2: Assen rains first, from the middle out; then the land around it, zone by zone
-  mDelay[i]=ins?1.2+clamp(Math.hypot(mx(x),mz(y))/150)*4.2+rnd()*1.2:ZT(z)+rnd()*1.3;
+  // slide 2: the planet spreads into a ceiling; then Assen rains first, from the middle out; then the land around it, zone by zone
+  cDelay[i]=.4+rnd()*1.2;
+  mDelay[i]=ins?3.2+clamp(Math.hypot(mx(x),mz(y))/150)*3.4+rnd()*1:ZT(z)+rnd()*1.1;
   hDelay[i]=.8+kindOf[i]*.45+rnd()*.9;lift[i]=24+rnd()*26});
 
 // ---------------------------------------------------------------- slide 3: the two rings
-// Inner ring: the land use of Assen. Outer ring: the land around it. Each class
+// Inner ring: the land cover of Assen. Outer ring: the land around it. Each class
 // takes its share of the ring as an arc; dots keep their direction from the
 // centre as well as they can, so a dot from the west lands on the west of its arc.
 const RIN=[52,96],ROUT=[122,182],GAP=.012,TAU=Math.PI*2;
@@ -209,85 +254,175 @@ const shareOf={in:{},out:{}};
         rDelay[i]=.8+ki*.55+rnd()*.8;
         // slide 4: the rings tear loose around the circle, like peeling
         bDelay[i]=1.4+(th/TAU)*2.6+rnd()*.8})})})}
+// slide 5: each kind's share of Assen
+const kindShare=kinds.map(k=>{let n=0;for(let i=0;i<MN;i++)if(insideOf[i]&&kindOf[i]===k.i)n++;return n/NINS});
 
-// ---------------------------------------------------------------- slides 6 and 7: species
+// ---------------------------------------------------------------- slides 6 to 8: species
 // For every dot: how well its place fits each habitat profile (0, 1 medium, 2 high),
 // and for every species whether the dot lies in one of its core areas or stepping stones.
-const SP=STORY.species.map(s=>{const j=ND.species.findIndex(x=>x.id===s.id);if(j<0)return null;const d=ND.species[j];
-  return {...s,bit:1<<j,hab:d.habitat,cores:d.core_areas,steps:d.stepping_stones}}).filter(Boolean);
-// connections per species (slide 8): how many trips work, how many get stuck
-const NET=GD.network||{};
-const netCounts=Object.fromEntries(SP.map(sp=>{const ls=NET[sp.id]||[];return [sp.id,[ls.filter(l=>l[4]==='linked').length,ls.filter(l=>l[4]!=='linked').length]]}));
+// Per species: its homes (one point each, with its area) and its trips between homes.
+const HOMES=GD.homes||{},NET=GD.network||{};
+const SP=STORY.species.map(s=>{const j=ND.species.findIndex(x=>x.id===s.id);if(j<0)return null;const d=ND.species[j];const hs=HOMES[s.id]||[];const ls=NET[s.id]||[];
+  return {...s,bit:1<<j,hab:d.habitat,cores:hs.filter(h=>h[3]).length,steps:hs.filter(h=>!h[3]).length,
+    works:ls.filter(l=>l[2]==='linked').length,stuck:ls.filter(l=>l[2]!=='linked').length}}).filter(Boolean);
 const RATE=Object.fromEntries(ND.habitats.map(h=>[h,Uint8Array.from(ND.rating[h],c=>c.charCodeAt(0)-48)]));
 const homeCore=Uint32Array.from(ND.core),homeStep=Uint32Array.from(ND.step);
 const habOf=h=>STORY.habitats[h]||{label:h,colour:'#cccccc'};
 const habCol=Object.fromEntries(ND.habitats.map(h=>[h,hex(habOf(h).colour)]));
-const insideOf=Uint8Array.from(mapDots,d=>d[3]?1:0);
+SP.forEach(sp=>{let n=0;const r=RATE[sp.hab];for(let i=0;i<MN;i++)if(insideOf[i]&&r[i])n++;sp.fitHa=n*.16});   // land that fits, inside Assen
 const lev=new Float32Array(MN);              // each dot's current light level, eased toward its goal every frame
-let frameDt=0,curFocus=0,focusBase=0;
+let frameDt=0,curFocus=0;
 const cyc=STORY.cycle.map(id=>SP.findIndex(s=>s.id===id)).filter(k=>k>=0),CYC=STORY.cycleSeconds||6;
-// the species in focus: the lit one, or else the next in the cycle every few seconds
-function focusAt(t,t0){if(lit!==null&&family(legendMode)==='species')return lit;if(!cyc.length)return 0;return cyc[(focusBase+Math.floor(Math.max(0,t-t0)/CYC))%cyc.length]}
+// the species in focus: the one chosen in the legend; on slide 6 otherwise the next in the cycle
+function focusAt(t,t0){if(lit!==null&&family(legendMode)==='species')return lit;if(!cyc.length)return 0;return cyc[Math.floor(Math.max(0,t-t0)/CYC)%cyc.length]}
+const holdFocus=()=>lit!==null&&family(legendMode)==='species'?lit:curFocus;
+
+// ---------------------------------------------------------------- the GES map (slide 9)
+// Every part (core green, a kind of connection, ...) belongs to a family:
+// homes, links, to do, or the quiet background. The legend lists the families.
+const FAM=STORY.gesFamilies,GES=STORY.ges,TOT=GD.totals||{};
+const famIndex=id=>FAM.findIndex(f=>f.id===id);
+const gesFam=GES.map(g=>famIndex(g.family)),gesCol=GES.map(g=>hex(g.colour));
+const dotItem=new Uint8Array(MN).fill(255);
+{const itemOfArea=(GD.areas||[]).map(id=>GES.findIndex(g=>g.id===id));
+  const lineOnly=new Set(['connection_green','connection_develop_primary','connection_develop_secondary']);   // drawn as lines, never as bands
+  for(let i=0;i<MN;i++){const c=(GD.cat||'')[i];if(c&&c!=='-'){const k=itemOfArea[+c];if(k>=0&&!lineOnly.has(GES[k].id))dotItem[i]=k}}}
+const BEAT=Object.fromEntries([['homes',2.5],['links',5.5],['todo',8.5],['context',2.5]]);
+const famStart=FAM.map(f=>BEAT[f.id]??2.5);
+
+// ---------------------------------------------------------------- words that come from the data
+// story.js writes {tokens}; they are filled in here, so the words follow the data.
+const pct=f=>f>=.995?'100 %':f<.005?'–':Math.round(f*100)+' %';
+const tot=(id,key='total')=>(TOT[id]||{})[key];
+function token(k){const [a,b]=k.split('.');const sp=SP[curFocus]||{};
+  if(k==='datasets')return sets.length;
+  if(k==='records')return fmt(sets.reduce((s,h)=>s+(h.records||0),0));
+  if(a==='in'||a==='out'){const c=luIndex.indexOf(b);return c<0?null:pct(shareOf[a][c]||0)}
+  if(k==='kinds')return kinds.length;if(k==='species')return SP.length;
+  if(k==='focus')return (sp.label||'').toLowerCase();
+  if(k==='focus.habitat')return habOf(sp.hab).label;
+  if(a==='focus')return sp[{cores:'cores',steps:'steps',works:'works',stuck:'stuck'}[b]];
+  if(a==='ges'){const m={core_green:[tot('core_green'),' ha'],missing:[tot('connection_missing'),' km'],links:[tot('connection_green'),' ha'],
+      bottlenecks:[tot('bottleneck_solve'),''],crossings:[tot('crossing_solved'),'']}[b];return m&&m[0]!=null?fmt(m[0])+m[1]:null}
+  return null}
+const fill=s=>String(s||'').replace(/\{([\w.]+)\}/g,(m,k)=>{const v=token(k);return v==null?m:v});
 
 // ---------------------------------------------------------------- lines on the ground
 const ring=OUT.features[0].geometry,outlines=new THREE.Group();scene.add(outlines);
 (ring.type==='Polygon'?[ring.coordinates]:ring.coordinates).forEach(p=>{const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(p[0].map(([x,y])=>new THREE.Vector3(mx(x),GROUND+.3,mz(y)))),new THREE.LineBasicMaterial({color:'#eef4f6',transparent:true,opacity:0}));outlines.add(l)});
 const setOutline=a=>{outlines.visible=a>0;outlines.children.forEach(l=>l.material.opacity=a)};
-// a second outline that floats with the lifted homes (slides 7 to 9), so the homes read as one lifted sheet
-const outlinesUp=outlines.clone(true);outlinesUp.children.forEach(l=>l.material=l.material.clone());scene.add(outlinesUp);outlinesUp.visible=false;
-const LIFT_=60;
-function setOutlineUp(k){outlinesUp.visible=k>0;outlinesUp.position.y=LIFT_*k;outlinesUp.children.forEach(l=>l.material.opacity=.7*k)}
 const rings=ringPolys.map((r,k)=>{const pts=r.map(([x,y])=>new THREE.Vector3(mx(x),GROUND+.2,mz(y)));pts.push(pts[0].clone());
   const l=new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineDashedMaterial({color:'#c9d6de',dashSize:2.2+k*.6,gapSize:2.2+k*.9,transparent:true,opacity:0}));l.computeLineDistances();scene.add(l);return l});
 const setRings=f=>rings.forEach((r,k)=>{const a=f(k);r.visible=a>0;r.material.opacity=a});
+const groundRings=k=>.55-k*.09;
 
-// ---------------------------------------------------------------- words
+// ---------------------------------------------------------------- the panel (HUD)
 const qEl=document.getElementById('q');
 qEl.innerHTML=STORY.title.split(' ').map(w=>`<span class="w">${[...w].map(ch=>`<span class="l">${esc(ch)}</span>`).join('')}</span>`).join(' ');
 const letters=[...qEl.querySelectorAll('.l')];
-const panel=document.getElementById('panel'),list=document.getElementById('list'),ptitle=document.getElementById('ptitle'),pnote=document.getElementById('pnote');
+const $=id=>document.getElementById(id);
+const panel=$('panel'),list=$('list'),ptitle=$('ptitle'),pq=$('pq'),findEl=$('find'),capEl=$('cap'),chartEl=$('chart'),moreEl=$('more'),moreP=moreEl.querySelector('p');
+pq.textContent=STORY.title;
 // while the data arrives: one row per dataset, in the order it arrives; at the end: one line per group
-const rows=new Map(),flow=document.getElementById('flow');
+const rows=new Map(),flow=$('flow');
 flow.innerHTML=sets.map(h=>`<div class="row" data-id="${esc(h.id)}"><b style="background:${groupOf[h.group].colour}"></b><span>${esc(STORY.shortNames[h.id]||h.title_en)}</span><span>${h.records?fmt(h.records):'map'}</span></div>`).join('');
 flow.querySelectorAll('.row').forEach(e=>rows.set(e.dataset.id,e));
-document.getElementById('summary').innerHTML=STORY.groups.filter(g=>gN[g.id]).map(g=>{const mine=sets.filter(h=>h.group===g.id);const rec=mine.reduce((s,h)=>s+(h.records||0),0);
+$('summary').innerHTML=STORY.groups.filter(g=>gN[g.id]).map(g=>{const mine=sets.filter(h=>h.group===g.id);const rec=mine.reduce((s,h)=>s+(h.records||0),0);
   return `<div class="row"><b style="background:${g.colour}"></b><span>${esc(g.label)}</span><span>${mine.length} ${mine.length===1?"dataset":"datasets"} · ${fmt(rec)}</span></div>`}).join('');
-const svg=document.getElementById('frame');
+// tap the finding to fold the bottom sheet on a phone
+findEl.addEventListener('click',()=>{if(sheet.matches){panel.classList.toggle('folded');shiftNow=-1}});
+let shownFind='',shownCap=null,capTimer=0,shownMore=-1;
+function setFind(s){if(s!==shownFind){shownFind=s;findEl.textContent=s}}
+function setCap(s){if(s===shownCap)return;const first=shownCap===null;shownCap=s;clearTimeout(capTimer);
+  if(first){capEl.textContent=s;return}capEl.classList.add('swap');capTimer=setTimeout(()=>{capEl.textContent=s;capEl.classList.remove('swap')},300)}
+const beatAt=(sc,t)=>{let s='';(sc.beats||[]).forEach(b=>{if(t>=b.at)s=b.text});return fill(s)};
+// everything the panel shows for scene k at time t: mode is the legend's look (null: the dataset list)
+function hud(k,t,mode,a){const sc=SC[k];if(k>0)pq.style.opacity=1;panel.classList.toggle('map',!!mode);ptitle.textContent=sc.title||'';
+  setFind(fill(sc.finding));setCap(beatAt(sc,t));if(mode)setLegend(mode);
+  if(shownMore!==k){shownMore=k;moreP.textContent=fill(sc.more||'');moreEl.style.display=sc.more?'':'none'}
+  setChart(k,mode);panel.style.opacity=a}
+// a gentle swap: the panel dips out and back in around time `at`
+const dip=(t,at)=>clamp(Math.abs(t-at)/.6);
 
 // ---------------------------------------------------------------- the legend, linked to every view
-// The legend is one list in the side panel. Lighting a row (click, or keys 1–8)
-// lights that class in every space at once: map, rings, cloud. Everything else dims.
-// Three looks: 'land' (names), 'share' (names and how much), 'kinds' (kinds of landscape).
-const legendEl=document.getElementById('legend');
-const pct=f=>f>=.995?'100 %':f<.005?'–':Math.round(f*100)+' %';
-const legendRows={
-  land:STORY.landuse.map(l=>({v:luIndex.indexOf(l.id),label:l.label,colour:l.colour})).filter(r=>r.v>=0),
-  kinds:kinds.map(k=>({v:k.i,label:k.label,colour:k.colour,sub:Object.keys(k.shares).slice(0,3).map(id=>(luStory[id]||{label:id}).label.toLowerCase()).join(', ')})),
-  ges:STORY.ges.map((g,k)=>({v:k,label:g.label,colour:g.colour,sub:g.note,shape:g.kind})),
-  species:SP.map((sp,k)=>({v:k,label:sp.label,colour:habOf(sp.hab).colour,sub:'needs '+habOf(sp.hab).label,
-    sub3:(()=>{const [a,b]=netCounts[sp.id]||[0,0];return a+b?`${a} trip${a===1?'':'s'} work · ${b} stuck`:'no trips between homes'})(),
-    sub2:[sp.cores&&`${sp.cores} core area${sp.cores>1?'s':''}`,sp.steps&&`${sp.steps} stepping stone${sp.steps>1?'s':''}`].filter(Boolean).join(' · ')||'no home yet'}))};
-let legendMode='',lit=null;
-const family=m=>m==='kinds'?'kinds':m==='ges'?'ges':(m==='species'||m==='homes'||m==='network')?'species':'land';
+// One list in the panel. Lighting a row (click, or keys 1–9) lights that class in
+// every space at once: map, rings, cloud, inset. Everything else dims.
+// Looks: land, share (how much, in two columns), kinds (what each kind holds),
+// kindmap (each kind's share of Assen), species / homes / network, ges (families).
+const legendEl=$('legend');
+const barHTML=parts=>`<span class="bar">${parts.map(([f,c])=>`<i style="width:${(clamp(f)*100).toFixed(1)}%;background:${c}"></i>`).join('')}</span>`;
+const maxOf=(arr,f)=>Math.max(1e-9,...arr.map(f));
+function legendRows(mode){
+  if(mode==='land'||mode==='share')return STORY.landuse.map(l=>({v:luIndex.indexOf(l.id),label:l.label,colour:l.colour})).filter(r=>r.v>=0)
+    .map(r=>({...r,right:mode==='share'?`<span class="nb">${pct(shareOf.in[r.v]||0)}</span><span class="nb">${pct(shareOf.out[r.v]||0)}</span>`:''}));
+  if(mode==='kinds')return kinds.map(k=>({v:k.i,label:k.label,colour:k.colour,
+    right:barHTML(Object.entries(k.shares).map(([id,f])=>[f,(luStory[id]||{colour:'#555'}).colour])),
+    sub:Object.keys(k.shares).slice(0,3).map(id=>(luStory[id]||{label:id}).label.toLowerCase()).join(', ')}));
+  if(mode==='kindmap'){const mx_=Math.max(...kindShare);return kinds.map(k=>({v:k.i,label:k.label,colour:k.colour,
+    right:barHTML([[kindShare[k.i]/mx_,k.colour]])+`<span class="nb">${pct(kindShare[k.i])}</span>`}))}
+  if(mode==='species'){const m=maxOf(SP,s=>s.fitHa);return SP.map((sp,k)=>({v:k,label:sp.label,colour:habOf(sp.hab).colour,sub:'needs '+habOf(sp.hab).label,
+    right:barHTML([[sp.fitHa/m,habOf(sp.hab).colour]])+`<span class="nb">${fmt(sp.fitHa)} ha</span>`}))}
+  if(mode==='homes'){const m=maxOf(SP,s=>s.cores+s.steps);return SP.map((sp,k)=>({v:k,label:sp.label,colour:habOf(sp.hab).colour,
+    sub:[sp.cores&&`${sp.cores} core area${sp.cores>1?'s':''}`,sp.steps&&`${sp.steps} stepping stone${sp.steps>1?'s':''}`].filter(Boolean).join(' · ')||'no home yet',
+    right:barHTML([[sp.cores/m,habOf(sp.hab).colour],[sp.steps/m,habOf(sp.hab).colour+'77']])+`<span class="nb">${sp.cores+sp.steps}</span>`}))}
+  if(mode==='network'){const m=maxOf(SP,s=>s.works+s.stuck);return SP.map((sp,k)=>({v:k,label:sp.label,colour:habOf(sp.hab).colour,
+    sub:sp.works+sp.stuck?`${sp.works} trip${sp.works===1?'':'s'} work · ${sp.stuck} stuck`:'no trips between homes',
+    right:barHTML([[sp.works/m,habOf(sp.hab).colour],[sp.stuck/m,'#ff9f6a']])+`<span class="nb">${sp.works}/${sp.stuck}</span>`}))}
+  if(mode==='ges'){const num={homes:tot('core_green')!=null?fmt(tot('core_green'))+' ha':'',links:tot('connection_green')!=null?fmt(tot('connection_green'))+' ha':'',
+      todo:tot('connection_missing')!=null?fmt(tot('connection_missing'))+' km':'',context:tot('meadow_arable_birds')!=null?fmt(tot('meadow_arable_birds'))+' ha':''};
+    return FAM.map((f,k)=>({v:k,label:f.label,colour:f.colour,sub:f.note,right:`<span class="nb">${num[f.id]||''}</span>`}))}
+  return []}
+let legendMode='',lit=null,marked=null;
+const family=m=>m==='kinds'||m==='kindmap'?'kinds':m==='ges'?'ges':(m==='species'||m==='homes'||m==='network')?'species':m?'land':'';
 function setLegend(mode){if(mode===legendMode)return;marked=undefined;if(family(mode)!==family(legendMode))lit=null;legendMode=mode;
-  const rs=legendRows[family(mode)];
-  legendEl.innerHTML=(mode==='share'?`<div class="lh"><span></span><span>Assen</span><span>Around</span></div>`:'')+rs.map((r,n)=>
-    `<div class="lg" data-v="${r.v}"><b class="${r.shape||''}" style="background:${r.colour}"></b><span class="nm">${esc(r.label)}${(sub=>sub?`<i>${esc(sub)}</i>`:'')(mode==='homes'?r.sub2:mode==='network'?r.sub3:r.sub)}</span>`+
-    (mode==='share'?`<span class="nb">${pct(shareOf.in[r.v]||0)}</span><span class="nb">${pct(shareOf.out[r.v]||0)}</span>`:'')+`</div>`).join('');
-  legendEl.classList.toggle('compact',family(mode)==='species'||family(mode)==='ges');markLit()}
-let marked=null;
+  legendEl.innerHTML=(mode==='share'?`<div class="lh"><span></span><span></span><span>Assen</span><span>Around</span></div>`:'')+legendRows(mode).map(r=>
+    `<div class="lg" data-v="${r.v}"><b style="background:${r.colour}"></b><span class="nm">${esc(r.label)}${r.sub?`<i>${esc(r.sub)}</i>`:''}</span>${r.right||''}</div>`).join('');
+  legendEl.querySelectorAll('.lg').forEach(e=>{if(e.children.length<4)e.insertAdjacentHTML('beforeend','<span></span>'.repeat(4-e.children.length))});
+  legendEl.classList.toggle('compact',family(mode)==='species'||family(mode)==='ges'||mode==='kinds');markLit()}
 function markLit(v=lit){marked=v;legendEl.classList.toggle('some',v!==null);legendEl.querySelectorAll('.lg').forEach(e=>e.classList.toggle('lit',+e.dataset.v===v))}
 // in the species legend the row in focus is always marked, also while cycling
 function markFocus(f){if(marked!==f||!legendEl.classList.contains('some'))markLit(f)}
 function light(v){lit=(v===null||v===lit)?null:v;markLit()}
 legendEl.addEventListener('click',e=>{const r=e.target.closest('.lg');if(r)light(+r.dataset.v)});
-// per class weight, eased every frame toward lit (1.25) or dimmed (.13)
+// per row weight, eased every frame toward lit (1.25) or dimmed (.16)
 const wt=new Float32Array(16).fill(1);
 function easeWeights(dt){for(let v=0;v<16;v++){const goal=lit===null?1:v===lit?1.25:.16;wt[v]+=(goal-wt[v])*Math.min(1,dt*6)}}
-// the panel's content for a scene: title, legend look, note
-function panelFor(sc,mode,a){panel.classList.add('map');ptitle.textContent=sc.panelTitle;setLegend(mode);pnote.textContent=(mode!=='land'&&sc.panelNote)||'';panel.style.opacity=a}
-// a gentle swap: the panel dips out and back in around time `at`
-const dip=(t,at)=>clamp(Math.abs(t-at)/.6);
+
+// ---------------------------------------------------------------- the one chart below the legend
+// Slide 3: more in Assen or more around it, per class. Slide 9: progress since the
+// last round, and the totals of each family. Other slides carry their bars in the legend.
+let chartKey='';
+function setChart(k,mode){const key=k+'|'+mode;if(key===chartKey)return;chartKey=key;chartEl.innerHTML=chartFor(SC[k].id)}
+function chartFor(id){
+  if(id==='how-much'){const rows=STORY.landuse.map(l=>({l,c:luIndex.indexOf(l.id)})).filter(r=>r.c>=0).map(r=>({...r,d:(shareOf.in[r.c]||0)-(shareOf.out[r.c]||0)}));
+    const W=300,mid=150,h=14,m=Math.max(...rows.map(r=>Math.abs(r.d)));
+    return `<svg viewBox="0 0 ${W} ${rows.length*h+22}" role="img" aria-label="Which classes are more common in Assen and which around it">
+      <text x="${mid-6}" y="11" text-anchor="end">more in Assen</text><text x="${mid+6}" y="11">more around it</text>
+      <line x1="${mid}" y1="16" x2="${mid}" y2="${rows.length*h+20}" stroke="rgba(255,255,255,.25)"/>`+
+      rows.map((r,n)=>{const wd=Math.abs(r.d)/m*(mid-70),y=18+n*h;return `<rect x="${r.d>0?mid-wd:mid}" y="${y+3}" width="${wd.toFixed(1)}" height="8" rx="2" fill="${r.l.colour}"/>`+
+        `<text x="${r.d>0?mid+6:mid-6}" y="${y+11}" text-anchor="${r.d>0?'start':'end'}">${esc(r.l.label)}</text>`}).join('')+`</svg>`}
+  if(id==='answer'){const rows=(STORY.progress||[]).map(p=>{const [cat,key]=String(p.now).split('.');return {...p,now:tot(cat,key)}}).filter(p=>p.now!=null);
+    if(!rows.length)return '';const W=300;
+    return `<svg viewBox="0 0 ${W} ${rows.length*34+18}" role="img" aria-label="Progress since the last round of fixes">
+      <text x="0" y="11">Since the last round of fixes</text>`+rows.map((p,n)=>{const m=Math.max(p.before,p.now),y=20+n*34,bw=v=>v/m*105;
+        return `<text x="0" y="${y+10}" style="fill:#eef4f6">${esc(p.label)}</text>
+        <rect x="140" y="${y+2}" width="${bw(p.before).toFixed(1)}" height="7" rx="2" fill="rgba(255,255,255,.22)"/><text x="${140+bw(p.before)+4}" y="${y+9}">${fmt(p.before)}${p.unit}</text>
+        <rect x="140" y="${y+13}" width="${bw(p.now).toFixed(1)}" height="7" rx="2" fill="#9fe1cb"/><text x="${140+bw(p.now)+4}" y="${y+20}" style="fill:#eef4f6">${fmt(p.now)}${p.unit}</text>`}).join('')+`</svg>`}
+  return ''}
+
+// ---------------------------------------------------------------- the corner inset (slide 4)
+// While the dots float in the cloud, a small map shows where they lie in Assen.
+// Lighting a kind lights it here too.
+const inset=$('inset'),insetLabel=$('insetLabel'),ix=inset.getContext('2d');
+const insetBox=(()=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<NINS;i++){const x=mTo[i*3],z=mTo[i*3+2];a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,z);d=Math.max(d,z)}return {a,b,c,d}})();
+let insetKey='';
+function drawInset(){const key=lit+'|'+legendMode;if(key===insetKey)return;insetKey=key;
+  const W=inset.width,Hh=inset.height,pad=18,s=Math.min((W-2*pad)/(insetBox.b-insetBox.a),(Hh-2*pad)/(insetBox.d-insetBox.c));
+  const ox=(W-(insetBox.b-insetBox.a)*s)/2,oy=(Hh-(insetBox.d-insetBox.c)*s)/2;ix.clearRect(0,0,W,Hh);
+  const useLit=family(legendMode)==='kinds'&&lit!==null;
+  for(let i=0;i<NINS;i++){const k=kindOf[i];const on=!useLit||k===lit;ix.fillStyle=on?kinds[k].colour:'#1c2a35';
+    ix.fillRect(ox+(mTo[i*3]-insetBox.a)*s,oy+(mTo[i*3+2]-insetBox.c)*s,Math.max(1,s*1.05),Math.max(1,s*1.05))}}
+function showInset(a){inset.style.opacity=a;insetLabel.style.opacity=a;if(a>0)drawInset()}
 
 // ---------------------------------------------------------------- the camera
 // Each scene says where the camera goes; it always starts from where the camera
@@ -297,22 +432,11 @@ const camPos=new THREE.Vector3();
 function cameraAt(t){const k=span(t,4,24);const a=0.05*t+Math.PI*2*ease(k);const dist=470;
   camPos.set(Math.sin(a)*dist,Math.sin(Math.PI*k)*70+Math.sin(t*.12)*12,Math.cos(a)*dist);camera.position.copy(camPos);look.set(0,0,0);camera.lookAt(look);camera.updateMatrixWorld()}
 function place(k){camera.position.lerpVectors(hand.pos,P,k);look.lerpVectors(hand.look,L,k);camera.lookAt(look);camera.updateMatrixWorld()}
-// the scene sits right of the side panel: shift the picture by half the panel's width
-let shiftNow=-1;
-function shift(a){const s=Math.round(a*(panel.offsetWidth+28)/2);if(s===shiftNow)return;shiftNow=s;
-  if(s)camera.setViewOffset(innerWidth,innerHeight,-s,0,innerWidth,innerHeight);else camera.clearViewOffset();camera.updateProjectionMatrix()}
-addEventListener('resize',()=>shiftNow=-1);
+// the scene sits beside the panel (or above the bottom sheet): shift the picture by half the panel's size
+function shift(a){const side=!sheet.matches,size_=side?panel.offsetWidth+28:panel.offsetHeight,s=Math.round(a*size_/2);const key=s*(side?1:-1);if(key===shiftNow)return;shiftNow=key;
+  if(s)camera.setViewOffset(innerWidth,innerHeight,side?-s:0,side?0:s,innerWidth,innerHeight);else camera.clearViewOffset();camera.updateProjectionMatrix()}
 function fog(near,far){scene.fog.near=near;scene.fog.far=far}
-
-function screenOf(p){v.copy(p).project(camera);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}
-const ORIGIN=new THREE.Vector3(0,0,0);
-function frameQuestion(a,centre=ORIGIN,rad=R,mult=2.1){ // the question comes back out and frames the picture
-  if(frameDirty||!svg.firstChild){const [cx,cy]=screenOf(centre);const [ex]=screenOf(centre.clone().add(new THREE.Vector3(rad,0,0)));const pr=Math.abs(ex-cx);
-    const r=Math.max(pr*mult,Math.min(innerWidth,innerHeight)*.34);const a0=Math.PI*1.08,a1=Math.PI*1.92;
-    const p0=[cx+Math.cos(a0)*r,cy+Math.sin(a0)*r],p1=[cx+Math.cos(a1)*r,cy+Math.sin(a1)*r];
-    svg.innerHTML=`<defs><path id="arc" d="M${p0[0]} ${p0[1]} A${r} ${r} 0 0 1 ${p1[0]} ${p1[1]}"/></defs><g id="arcg" style="transform-origin:${cx}px ${cy}px"><text text-anchor="middle"><textPath href="#arc" startOffset="50%">${esc(STORY.title)}</textPath></text></g>`;
-    frameDirty=false;const tp=svg.querySelector('text');const need=tp.getComputedTextLength(),room=r*(a1-a0)*.9;if(need>room){const fs=parseFloat(getComputedStyle(tp).fontSize);tp.style.fontSize=(fs*room/need)+'px'}}
-  const g=document.getElementById('arcg');g.style.opacity=a;g.style.transform=`scale(${.35+.65*ease(a)})`}
+function groundCamera(t,k){const a=Math.sin(t*.05)*.22;P.set(Math.sin(a)*530,GROUND+440,Math.cos(a)*530);L.set(0,GROUND,0);place(k);shift(1)}
 
 // ---------------------------------------------------------------- drawing the map dots
 // pos(i,o) writes dot i's position into map.p at o; colours mix two of the colour
@@ -324,15 +448,15 @@ function drawDots(pos,cFrom,cTo,mix,fam){const w=fam==='kinds'?kindOf:cls;
 const lerp3=(A,B,o,q)=>{map.p[o]=A[o]+(B[o]-A[o])*q;map.p[o+1]=A[o+1]+(B[o+1]-A[o+1])*q;map.p[o+2]=A[o+2]+(B[o+2]-A[o+2])*q};
 
 // what belongs to slide 1 only: shown with opacity a
+function slide1(a){planet.o.visible=a>0;far.forEach(f=>f.o.visible=a>0);qEl.style.opacity=a;core.visible=halo.visible=a>0}
 // what belongs to slides 7 to 9 only: hidden on the slides before
-function noSpecies(){setOutlineUp(0);showShadow(false);threads.material.opacity=0;hideNetwork();showGesMarks(0)}
-function slide1(a){planet.o.visible=a>0;far.forEach(f=>f.o.visible=a>0);svg.style.opacity=a;qEl.style.opacity=a;core.visible=halo.visible=a>0}
+function noSpecies(){showHomes(null,0);hideNetwork();showGesMarks(0)}
 
 // ================================================================ scene 1: the question pulls
 function render1(t){
-  noSpecies();
+  noSpecies();showInset(0);
   cameraAt(t);shift(0);fog(500,1150);slide1(1);showMap(false,0);setOutline(0);setRings(()=>0);
-  panel.classList.remove('map');ptitle.textContent=SC[0].panelTitle;pnote.textContent='';legendMode='';
+  legendMode='';hud(0,t,null,span(t,4.4,5.4));pq.style.opacity=span(t,23,26);
   // the question sits in the data, then collapses into one point
   const qIn=span(t,.3,1.8),col_=ease(span(t,3,5.4));
   letters.forEach((s,i)=>{if(col_===0){s.style.transform='';s.style.opacity=qIn;return}
@@ -341,19 +465,17 @@ function render1(t){
   core.material.opacity=ease(span(t,4.2,5.6))*(1-.7*span(t,18,22));halo.material.opacity=.55*ease(span(t,4.4,6))*(1-.6*span(t,16,21));
   // the field drifts the whole time
   field.m.opacity=.35+.65*ease(span(t,0,2));drift(t);
-  // every collected dataset is pulled in, one after another
+  // every collected dataset is pulled in, one after another, and settles from the core outward
   for(let i=0;i<PN;i++){const k=ease(span(t,delay[i],delay[i]+3.6));const o=i*3;
     const spin=(1-k)*2.4,cs=Math.cos(spin),sn=Math.sin(spin);const dx=(start[o]-target[o])*(1-k),dz=(start[o+2]-target[o+2])*(1-k);
     planet.p[o]=target[o]+dx*cs-dz*sn;planet.p[o+1]=target[o+1]+(start[o+1]-target[o+1])*(1-k);planet.p[o+2]=target[o+2]+dx*sn+dz*cs;
     tmp.copy(FAINT).lerp(col[i],k);const b=(k<1?.8:1.15)*jit[i];planet.c.set([tmp.r*b,tmp.g*b,tmp.b*b],o)}
   planet.g.attributes.position.needsUpdate=true;planet.g.attributes.color.needsUpdate=true;planet.m.opacity=1;
   // the panel grows with the planet: a row appears as its dataset starts to arrive
-  panel.style.opacity=span(t,4.4,5.4);
   const shown=sets.filter(h=>t>=h.t0).map(h=>h.id).join(',');
   if(shown!==lastShown){sets.forEach(h=>rows.get(h.id).classList.toggle('on',t>=h.t0));lastShown=shown;setTimeout(()=>list.scrollTop=list.scrollHeight,850)}
   const done=t>=PULL1+4;if(panel.classList.contains('done')!==done){panel.classList.toggle('done',done);if(done)list.scrollTop=0}
   far.forEach(f=>f.m.opacity=ease(span(t,22,25)));
-  if(t<25)frameDirty=true;else frameQuestion(ease(span(t,25,28.5)));
 }
 let lastDrift=-1;
 function drift(t){if(Math.abs(t-lastDrift)<.03)return;lastDrift=t;const d=t*.06;
@@ -361,40 +483,40 @@ function drift(t){if(Math.abs(t-lastDrift)<.03)return;lastDrift=t;const d=t*.06;
   field.g.attributes.position.needsUpdate=true}
 
 // ================================================================ scene 2: Assen appears
-// The planet rains down into a map of land use: Assen first, then the land
-// around it, zone by zone, each zone quieter; a dashed ring with each zone.
+// The planet spreads into a thin cloud ceiling high above the whole area, each dot
+// right above its own place; then it rains straight down: Assen first, from the
+// middle out, then the land around it, zone by zone, each zone quieter.
 function render2(t){
-  noSpecies();
-  const out=1-span(t,0,1.5);slide1(out);planet.o.visible=t<6;far.forEach(f=>{f.o.visible=t<4;f.m.opacity=1-span(t,0,3)});
-  core.material.opacity=.3*out;halo.material.opacity=0;planet.m.opacity=1-span(t,2.5,6);field.m.opacity=1-.45*span(t,0,4);
-  fog(500+300*span(t,0,10),1150+600*span(t,0,10));
-  // the camera comes down with the rain, then pulls back as the land around Assen arrives
-  const z=ease(span(t,10,21)),a=Math.sin(Math.max(0,t-10.5)*.05)*.22,d=420+170*z;
-  P.set(Math.sin(a)*d,GROUND+360+120*z,Math.cos(a)*d);L.set(0,GROUND,0);place(ease(span(t,.5,10.5)));shift(ease(span(t,.5,10.5)));
-  // the rain: each dot falls from the planet to its place, from its group colour to land use
-  showMap(true,span(t,.8,1.6));
-  drawDots((i,o)=>{const q=ease(span(t,mDelay[i],mDelay[i]+3));map.p[o]=mFrom[o]+(mTo[o]-mFrom[o])*q;map.p[o+1]=mFrom[o+1]+(mTo[o+1]-mFrom[o+1])*q*q;map.p[o+2]=mFrom[o+2]+(mTo[o+2]-mFrom[o+2])*q},
-    cA,cLand,i=>span(t,mDelay[i]+1.2,mDelay[i]+3),'land');
-  // Assen's outline, then one ring with each zone, each fainter
-  setOutline(.85*span(t,8,10));
-  setRings(k=>(.55-k*.09)*ease(span(t,ZT(k+1),ZT(k+1)+1.6)));
-  // the panel: the list of datasets goes, the legend comes once Assen has landed
-  if(t<9){panel.classList.remove('map');ptitle.textContent=SC[0].panelTitle;pnote.textContent='';panel.style.opacity=1-span(t,7,8.6)}
-  else panelFor(SC[1],'land',span(t,9,10.5));
+  noSpecies();showInset(0);pq.style.opacity=1;
+  const out=1-span(t,0,1.2);slide1(out);planet.o.visible=t<1.6;planet.m.opacity=1-span(t,.3,1.4);far.forEach(f=>{f.o.visible=t<3;f.m.opacity=1-span(t,0,2.5)});
+  core.material.opacity=.3*out;halo.material.opacity=0;field.m.opacity=1-.45*span(t,0,4);
+  fog(500+300*span(t,0,8),1150+600*span(t,0,8));
+  // the camera comes down under the ceiling, then pulls back as the land around Assen arrives
+  const z=ease(span(t,8,16)),a=Math.sin(Math.max(0,t-7)*.05)*.22,d=420+170*z;
+  P.set(Math.sin(a)*d,GROUND+360+120*z,Math.cos(a)*d);L.set(0,GROUND,0);place(ease(span(t,.3,7)));shift(ease(span(t,.3,7)));
+  showMap(true,span(t,.2,.8));
+  drawDots((i,o)=>{const c=ease(span(t,cDelay[i],cDelay[i]+2.2)),q=span(t,mDelay[i],mDelay[i]+2.4);
+      if(q<=0){lerp3(mFrom,cTo,o,c);return}
+      map.p[o]=mTo[o];map.p[o+1]=cTo[o+1]+(mTo[o+1]-cTo[o+1])*q*q;map.p[o+2]=mTo[o+2]},     // falling: faster as it goes
+    cA,cLand,i=>span(t,mDelay[i]+.6,mDelay[i]+2.4),'land');
+  setOutline(.85*span(t,6.5,8.5));
+  setRings(k=>groundRings(k)*ease(span(t,ZT(k+1),ZT(k+1)+1.6)));
+  // the panel: the list of datasets goes, the legend comes once Assen is raining down
+  if(t<5.5){hud(0,99,null,1-span(t,4,5.4))}else hud(1,t,'land',span(t,5.5,7));
 }
 
 // ================================================================ scene 3: how much
 // The map condenses into two rings: class by class the dots lift off the map
 // and settle into their arc. Assen's outline stays behind as a trace.
 function render3(t){
-  noSpecies();
+  noSpecies();showInset(0);
   slide1(0);field.m.opacity=.55;fog(800,1750);
   const a=Math.max(0,t-4.5)*.03;P.set(Math.sin(a)*300,GROUND+640,Math.cos(a)*300);L.set(0,GROUND,0);place(ease(span(t,0,4.5)));shift(1);
   showMap(true,1);
   drawDots((i,o)=>{const q=ease(span(t,rDelay[i],rDelay[i]+3.2));lerp3(mTo,rTo,o,q);map.p[o+1]+=Math.sin(Math.PI*q)*lift[i]},
     cLand,cRing,i=>span(t,rDelay[i]+.4,rDelay[i]+2.8),'land');
-  setOutline(.85-.55*span(t,1,4));setRings(k=>(.55-k*.09)*(1-span(t,0,2)));
-  panelFor(SC[t<2?1:2],t<2?'land':'share',dip(t,2));
+  setOutline(.85-.55*span(t,1,4));setRings(k=>groundRings(k)*(1-span(t,0,2)));
+  hud(2,t,t<2?'land':'share',dip(t,2));
 }
 
 // ================================================================ scene 4: what kind
@@ -408,174 +530,182 @@ function render4(t){
   drawDots((i,o)=>{const q=ease(span(t,bDelay[i],bDelay[i]+3.6));map.p[o]=rTo[o]+(bTo[o]-rTo[o])*q;map.p[o+1]=rTo[o+1]+up+(bTo[o+1]-rTo[o+1]-up)*q+Math.sin(Math.PI*q)*30;map.p[o+2]=rTo[o+2]+(bTo[o+2]-rTo[o+2])*q},
     cRing,cBlob,i=>span(t,bDelay[i]+1.5,bDelay[i]+3.6),t<3.5?'land':'kinds');
   setOutline(.3*(1-span(t,0,3)));setRings(()=>0);
-  panelFor(SC[t<3.5?2:3],t<3.5?'share':'kinds',dip(t,3.5));
+  hud(3,t,t<3.5?'share':'kinds',dip(t,3.5));
+  showInset(t<3.5?0:ease(span(t,4,6)));
 }
 
 // ================================================================ scene 5: kinds on the map
 // The cloud lets go and every dot flies home: the same map, now showing kinds of landscape.
 function render5(t){
-  noSpecies();
+  noSpecies();showInset(0);
   slide1(0);field.m.opacity=.55;fog(800,1750);
-  const a=Math.sin(t*.05)*.22;P.set(Math.sin(a)*530,GROUND+440,Math.cos(a)*530);L.set(0,GROUND,0);place(ease(span(t,.5,7)));shift(1);
+  groundCamera(t,ease(span(t,.5,7)));
   showMap(true,1);
   drawDots((i,o)=>{const q=ease(span(t,hDelay[i],hDelay[i]+3.6));map.p[o]=bTo[o]+(mTo[o]-bTo[o])*q;map.p[o+1]=bTo[o+1]+(mTo[o+1]-bTo[o+1])*q*q;map.p[o+2]=bTo[o+2]+(mTo[o+2]-bTo[o+2])*q},
     cBlob,cKind,i=>span(t,hDelay[i]+1,hDelay[i]+3.6),'kinds');
-  setOutline(.85*span(t,6,8));setRings(k=>(.55-k*.09)*ease(span(t,6+k*.4,7.5+k*.4)));    // map on the ground: rings with it
-  panelFor(SC[4],'kinds',1);
+  setOutline(.85*span(t,6,8));setRings(k=>groundRings(k)*ease(span(t,6+k*.4,7.5+k*.4)));    // map on the ground: rings with it
+  hud(4,t,'kindmap',1);
 }
 
-// ================================================================ scenes 6 to 9: species, network, answer
-// The map turns plain grey so only one species' colour is data.
-//   6 needs:   the land that fits one species lights up, flat on the ground.
-//   7 homes:   its homes (fit land inside core areas and stepping stones) lift off as
-//              a floating layer; the land that fits stays below, faint; thin threads
-//              show what was lifted from where.
-//   8 network: light travels between the homes; where a trip fails it stops at a warm point.
-//   9 answer:  the homes come down, the map takes the colours of the GES map, and the
-//              question comes back to frame it.
-const LIFT=60;                                 // height of the floating homes layer
-const hom=new Float32Array(MN);                // each dot's current home level (eased)
+// ================================================================ scenes 6 to 8: species
+// All flat on the map, one outline, the map in plain grey: only one species' colour is data.
+//   6 needs:   the land that fits one species lights up.
+//   7 homes:   land that fits but is no home drains away; each home gathers into
+//              one circle, sized by its area.
+//   8 network: lines between the homes. Light moves along trips that work;
+//              a trip that gets stuck is broken, with a warm point where it fails.
 const GREY=[.15,.17,.19];
 const outQuiet=i=>insideOf[i]?1.1:ZB[Math.min(zone[i],ZB.length-1)]*.7;   // land around Assen stays quieter
-// the faint ground layer under the lifted homes: its own copy of the dots, never moving
-const shPos=Float32Array.from(mTo),shCol=new Float32Array(MN*3);
-const shAttrP=new THREE.BufferAttribute(shPos,3),shAttrC=new THREE.BufferAttribute(shCol,3);
-const shadow=[[0,NIN<0?MN:NIN,2.4],...(NIN<0?[]:[[NIN,MN-NIN,4.4]])].map(([from,count,size])=>{const g=new THREE.BufferGeometry();
-  g.setAttribute('position',shAttrP);g.setAttribute('color',shAttrC);g.setDrawRange(from,count);
-  const o=new THREE.Points(g,new THREE.PointsMaterial({size,map:dotTex,vertexColors:true,transparent:true,depthWrite:false}));o.visible=false;scene.add(o);return o});
-const showShadow=v=>shadow.forEach(o=>o.visible=v);
-// threads: a thin line from the ground up to every 97th lifted dot
-const THR=[];for(let i=0;i<MN;i+=97)THR.push(i);
-const thrPos=new Float32Array(THR.length*6),thrGeo=new THREE.BufferGeometry();thrGeo.setAttribute('position',new THREE.BufferAttribute(thrPos,3));
-const threads=new THREE.LineSegments(thrGeo,new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));scene.add(threads);
+const homeCache={};
+function circlePoints(r,n=64){const p=[];for(let j=0;j<n;j++){const a=j/n*TAU;p.push(new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r))}return p}
+function buildHomes(sp){const hs=HOMES[sp.id]||[],col_=habOf(sp.hab).colour,g=new THREE.Group();g.visible=false;scene.add(g);
+  const list=hs.map(([x,y,ha,isCore,pid])=>{const r=clamp(Math.sqrt(ha*1e4/Math.PI)*MS*.8,2.2,60);
+    const disc=new THREE.Mesh(new THREE.CircleGeometry(r,48),new THREE.MeshBasicMaterial({color:col_,transparent:true,opacity:0,depthWrite:false}));
+    disc.rotation.x=-Math.PI/2;disc.position.set(mx(x),GROUND+.8,mz(y));
+    const edge=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circlePoints(r)),new THREE.LineBasicMaterial({color:col_,transparent:true,opacity:0}));
+    edge.position.set(mx(x),GROUND+.9,mz(y));g.add(disc,edge);return {x:mx(x),z:mz(y),r,isCore,pid,disc,edge}});
+  // each home dot gathers toward the nearest home of this species
+  const r=RATE[sp.hab],near=new Int16Array(MN).fill(-1);
+  if(list.length)for(let i=0;i<MN;i++){if(!r[i]||!((homeCore[i]|homeStep[i])&sp.bit))continue;let best=-1,bd=1e9;
+    for(let k=0;k<list.length;k++){const dx=list[k].x-mTo[i*3],dz=list[k].z-mTo[i*3+2],d=dx*dx+dz*dz;if(d<bd){bd=d;best=k}}near[i]=best}
+  return {g,list,near,byPid:new Map(list.map((h,k)=>[h.pid,h]))}}
+const homesOf=sp=>homeCache[sp.id]||(homeCache[sp.id]=buildHomes(sp));
+let homesShown=null;
+// show the homes of one species: a = how far they have appeared (0..1)
+function showHomes(sp,a){const H_=sp?homesOf(sp):null;
+  if(homesShown&&homesShown!==H_)homesShown.g.visible=false;homesShown=H_;if(!H_)return;
+  H_.g.visible=a>0;const sc=.35+.65*ease(a);
+  H_.list.forEach(h=>{h.disc.material.opacity=.32*a*(h.isCore?1:.75);h.edge.material.opacity=.85*a;h.disc.scale.set(sc,sc,1);h.edge.scale.set(sc,1,sc)})}
 
-// the species in focus while it is lifted: the lit one, or the one carried over from slide 6
-const holdFocus=()=>lit!==null&&family(legendMode)==='species'?lit:curFocus;
-// One pass over all dots for one species.
-//   intro: 0..1 from the kinds map to the grey map;  lift: 0..1 how far homes float up;  homeOn: 0..1 homes count
-function speciesPass(intro,homeOn,lift){const sp=SP[curFocus],r=RATE[sp.hab],hc=habCol[sp.hab],k=Math.min(1,frameDt*2.5);let nt=0;
-  for(let i=0;i<MN;i++){const o=i*3,f=r[i]===2?1:r[i]===1?.55:0,h=r[i]&&(homeCore[i]&sp.bit)?1:r[i]&&(homeStep[i]&sp.bit)?.8:0;
-    lev[i]+=(f-lev[i])*k;hom[i]+=(h*homeOn-hom[i])*k;
-    const z=outQuiet(i),g0=GREY[0]*z,g1=GREY[1]*z,g2=GREY[2]*z;
-    // ground colour: kinds -> grey, then the species' colour by how well it fits (faint once homes are shown)
-    const fitB=(.6+.8*lev[i])*z*(1-.62*homeOn),l=lev[i]*intro;
+// One pass over all dots for the species in focus.
+//   intro: 0..1 from the kinds map to the grey map
+//   drain: 0..1 land that fits but is no home fades back
+//   gather: 0..1 home dots breathe in toward their home and go back to grey
+function speciesPass(intro,drain,gather){const sp=SP[curFocus],r=RATE[sp.hab],hc=habCol[sp.hab],k=Math.min(1,frameDt*2.5),H_=homesOf(sp);
+  const pull=.7*Math.sin(Math.PI*gather),settle=ease(gather);
+  for(let i=0;i<MN;i++){const o=i*3,f=r[i]===2?1:r[i]===1?.55:0,home=H_.near[i];
+    const goal=home>=0?f*(1-settle):f*(1-drain);lev[i]+=(goal-lev[i])*k;
+    const z=outQuiet(i),g0=GREY[0]*z,g1=GREY[1]*z,g2=GREY[2]*z,b=(.6+.8*lev[i])*z,l=lev[i]*intro;
     let c0=cKind[o]+(g0-cKind[o])*intro,c1=cKind[o+1]+(g1-cKind[o+1])*intro,c2=cKind[o+2]+(g2-cKind[o+2])*intro;
-    c0+=(hc[0]*fitB-c0)*l;c1+=(hc[1]*fitB-c1)*l;c2+=(hc[2]*fitB-c2)*l;
-    shCol[o]=c0;shCol[o+1]=c1;shCol[o+2]=c2;
-    // the dot itself: a home becomes bright and floats up; anything else stays on the ground
-    const m=hom[i],hb=1.15*z;
-    map.c[o]=c0+(hc[0]*hb-c0)*m;map.c[o+1]=c1+(hc[1]*hb-c1)*m;map.c[o+2]=c2+(hc[2]*hb-c2)*m;
-    map.p[o]=mTo[o];map.p[o+1]=GROUND+LIFT*m*lift;map.p[o+2]=mTo[o+2]}
-  // threads for the sampled dots that float
-  for(const i of THR){const o=i*3,y=LIFT*hom[i]*lift;if(y<4)continue;thrPos.set([mTo[o],GROUND,mTo[o+2],mTo[o],GROUND+y-1.5,mTo[o+2]],nt*6);nt++}
-  thrGeo.setDrawRange(0,nt*2);thrGeo.attributes.position.needsUpdate=true;threads.material.color.setRGB(hc[0],hc[1],hc[2]);
-  map.g.attributes.position.needsUpdate=true;map.g.attributes.color.needsUpdate=true;shAttrC.needsUpdate=true}
-function groundCamera(t){const a=Math.sin(t*.05)*.22;P.set(Math.sin(a)*530,GROUND+440,Math.cos(a)*530);L.set(0,GROUND,0);place(ease(span(t,0,3)));shift(1)}
-// lower, so the floating layer reads as floating
-function sideCamera(t,k){const a=-.35+t*.025;P.set(Math.sin(a)*600,GROUND+290,Math.cos(a)*600);L.set(0,GROUND+28,0);place(k);shift(1)}
-function speciesScene(){slide1(0);field.m.opacity=.55;fog(800,1750);showMap(true,1);setOutline(.85);setRings(k=>.55-k*.09)}
+    map.c[o]=c0+(hc[0]*b-c0)*l;map.c[o+1]=c1+(hc[1]*b-c1)*l;map.c[o+2]=c2+(hc[2]*b-c2)*l;
+    if(home>=0&&pull>0){const h=H_.list[home];map.p[o]=mTo[o]+(h.x-mTo[o])*pull;map.p[o+2]=mTo[o+2]+(h.z-mTo[o+2])*pull}else{map.p[o]=mTo[o];map.p[o+2]=mTo[o+2]}
+    map.p[o+1]=GROUND}
+  map.g.attributes.position.needsUpdate=true;map.g.attributes.color.needsUpdate=true}
+function speciesScene(){slide1(0);field.m.opacity=.55;fog(800,1750);showMap(true,1);setOutline(.85);setRings(groundRings);showInset(0);showGesMarks(0)}
 
 function render6(t){
-  speciesScene();groundCamera(t);noSpecies();
-  panelFor(SC[5],'species',1);curFocus=focusAt(t,2);markFocus(curFocus);
+  speciesScene();groundCamera(t,ease(span(t,0,3)));hideNetwork();
+  hud(5,t,'species',1);curFocus=focusAt(t,2);markFocus(curFocus);showHomes(null,0);
   speciesPass(ease(span(t,.5,2.5)),0,0);
 }
 function render7(t){
-  speciesScene();sideCamera(t,ease(span(t,0,4)));showShadow(true);hideNetwork();showGesMarks(0);
-  panelFor(SC[6],'homes',1);curFocus=holdFocus();markFocus(curFocus);
-  const e=ease(span(t,.8,4.5));threads.material.opacity=.16*e;setOutlineUp(e);
-  speciesPass(1,1,e);
+  speciesScene();groundCamera(t+9,ease(span(t,0,2)));hideNetwork();
+  hud(6,t,'homes',1);curFocus=holdFocus();markFocus(curFocus);
+  speciesPass(1,ease(span(t,.5,2.5)),span(t,3,6.5));
+  showHomes(SP[curFocus],span(t,4,6.5));
 }
 
 // ---------------------------------------------------------------- the network of one species
-// Each connection is an arc from home to home at the height of the floating layer.
-// Linked: light travels along it. Too far or blocked: light starts, then stops at
-// the bottleneck, which glows warm.
-const STUCK=hex('#ff9f6a'),netCache={};
-function arcPoint(c,s,out){const u=1-s;out[0]=u*u*c[0]+2*u*s*c[3]+s*s*c[6];out[1]=u*u*c[1]+2*u*s*c[4]+s*s*c[7];out[2]=u*u*c[2]+2*u*s*c[5]+s*s*c[8];return out}
-function buildNet(sp){
-  const links=(NET[sp.id]||[]).map(([ax,ay,bx,by,state,st])=>{const A=[mx(ax),GROUND+LIFT,mz(ay)],B=[mx(bx),GROUND+LIFT,mz(by)];
-    const d=Math.hypot(B[0]-A[0],B[2]-A[2]),M=[(A[0]+B[0])/2,GROUND+LIFT+Math.min(55,d*.35),(A[2]+B[2])/2];
-    let s=1;if(state!=='linked'){s=.5;if(st){const px=mx(st[0])-A[0],pz=mz(st[1])-A[2],vx=B[0]-A[0],vz=B[2]-A[2];s=clamp((px*vx+pz*vz)/(vx*vx+vz*vz||1),.12,.88)}}
-    return {c:[...A,...M,...B],ok:state==='linked',s,seed:rnd()}});
-  const seg=24,lineOk=[],lineNo=[],tmp3=[0,0,0],tmp4=[0,0,0];
-  links.forEach(L_=>{for(let j=0;j<seg;j++){arcPoint(L_.c,j/seg,tmp3);arcPoint(L_.c,(j+1)/seg,tmp4);(L_.ok?lineOk:lineNo).push(...tmp3,...tmp4)}});
-  const mkLines=(arr,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));const o=new THREE.LineSegments(g,mat);if(mat.isLineDashedMaterial)o.computeLineDistances();o.visible=false;scene.add(o);return o};
+// Each trip is a straight line from home to home. Works: light travels along it.
+// Stuck: a dashed warm line; the light starts, slows and goes out at the bottleneck.
+const netCache={},STUCK=hex('#ff9f6a'),NY=GROUND+1.4;
+function buildNet(sp){const H_=homesOf(sp);
+  const links=(NET[sp.id]||[]).map(([a,b,state,st])=>{const A=H_.byPid.get(a),B=H_.byPid.get(b);if(!A||!B)return null;
+    let s=1;if(state!=='linked'){s=.5;if(st){const px=mx(st[0])-A.x,pz=mz(st[1])-A.z,vx=B.x-A.x,vz=B.z-A.z;s=clamp((px*vx+pz*vz)/(vx*vx+vz*vz||1),.12,.88)}}
+    return {A,B,ok:state==='linked',s,seed:rnd()}}).filter(Boolean);
+  const okP=[],noP=[];links.forEach(l=>(l.ok?okP:noP).push(l.A.x,NY,l.A.z,l.B.x,NY,l.B.z));
+  const mk=(arr,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));const o=new THREE.LineSegments(g,mat);if(mat.isLineDashedMaterial)o.computeLineDistances();o.visible=false;scene.add(o);return o};
   const hc=habCol[sp.hab];
-  const ok=mkLines(lineOk,new THREE.LineBasicMaterial({color:new THREE.Color(hc[0],hc[1],hc[2]),transparent:true,opacity:0,depthWrite:false}));
-  const no=mkLines(lineNo,new THREE.LineDashedMaterial({color:'#ff9f6a',dashSize:2,gapSize:3,transparent:true,opacity:0,depthWrite:false}));
-  // pulses: three per working connection, two per failing one
-  const P_=[];links.forEach((L_,k)=>{for(let j=0;j<(L_.ok?3:2);j++)P_.push([k,j/(L_.ok?3:2)])});
-  const pulses=pointsObject(Math.max(1,P_.length),7,0);pulses.o.visible=false;
-  const stuckList=links.filter(L_=>!L_.ok),stuck=pointsObject(Math.max(1,stuckList.length),11,0);stuck.o.visible=false;
-  stuckList.forEach((L_,k)=>{arcPoint(L_.c,L_.s,tmp3);stuck.p.set(tmp3,k*3);stuck.c.set(STUCK,k*3)});
+  const ok=mk(okP,new THREE.LineBasicMaterial({color:new THREE.Color(...hc),transparent:true,opacity:0,depthWrite:false}));
+  const no=mk(noP,new THREE.LineDashedMaterial({color:'#ff9f6a',dashSize:2,gapSize:3,transparent:true,opacity:0,depthWrite:false}));
+  const P_=[];links.forEach((l,k)=>{for(let j=0;j<(l.ok?2:1);j++)P_.push([k,j/2])});
+  const pulses=pointsObject(Math.max(1,P_.length),6,0);pulses.o.visible=false;
+  const stuckList=links.filter(l=>!l.ok),stuck=pointsObject(Math.max(1,stuckList.length),10,0);stuck.o.visible=false;
+  stuckList.forEach((l,k)=>{stuck.p.set([l.A.x+(l.B.x-l.A.x)*l.s,NY+.2,l.A.z+(l.B.z-l.A.z)*l.s],k*3);stuck.c.set(STUCK,k*3)});
   stuck.g.attributes.position.needsUpdate=true;stuck.g.attributes.color.needsUpdate=true;
   return {links,ok,no,pulses,P:P_,stuck,hc}}
 let netShown=null;
 function hideNetwork(){if(!netShown)return;[netShown.ok,netShown.no,netShown.pulses.o,netShown.stuck.o].forEach(o=>o.visible=false);netShown=null}
 function drawNetwork(t,a){const sp=SP[curFocus];const N=netCache[sp.id]||(netCache[sp.id]=buildNet(sp));
   if(netShown!==N){hideNetwork();netShown=N;[N.ok,N.no,N.pulses.o,N.stuck.o].forEach(o=>o.visible=true)}
-  N.ok.material.opacity=.6*a;N.no.material.opacity=.5*a;N.pulses.m.opacity=a;N.stuck.m.opacity=a;N.stuck.m.size=10+3*Math.sin(t*3);
-  const q=[0,0,0];N.P.forEach(([k,ph],j)=>{const L_=N.links[k],trip=2.6+L_.seed;let s=((t/trip+ph+L_.seed)%1);let fade=1;
-    if(!L_.ok){s=s*L_.s;fade=1-Math.pow(s/L_.s,6)}                 // a failing trip slows into the bottleneck and goes out
-    arcPoint(L_.c,s,q);N.pulses.p.set(q,j*3);const b=1.3*fade;N.pulses.c.set([N.hc[0]*b,N.hc[1]*b,N.hc[2]*b],j*3)});
+  N.ok.material.opacity=.7*a;N.no.material.opacity=.35*a;N.pulses.m.opacity=a;N.stuck.m.opacity=a;N.stuck.m.size=9+2.5*Math.sin(t*3);
+  N.P.forEach(([k,ph],j)=>{const l=N.links[k],trip=2.4+l.seed*1.4;let s=(t/trip+ph+l.seed)%1,fade=1;
+    if(!l.ok){s=s*l.s;fade=1-Math.pow(s/l.s,6)}                 // a stuck trip slows into the bottleneck and goes out
+    N.pulses.p.set([l.A.x+(l.B.x-l.A.x)*s,NY+.4,l.A.z+(l.B.z-l.A.z)*s],j*3);const b=1.35*fade;N.pulses.c.set([N.hc[0]*b,N.hc[1]*b,N.hc[2]*b],j*3)});
   N.pulses.g.attributes.position.needsUpdate=true;N.pulses.g.attributes.color.needsUpdate=true}
 function render8(t){
-  speciesScene();sideCamera(t+8,ease(span(t,0,2)));showShadow(true);threads.material.opacity=.1;showGesMarks(0);setOutlineUp(1);
-  panelFor(SC[7],'network',1);curFocus=holdFocus();markFocus(curFocus);
-  speciesPass(1,1,1);drawNetwork(t,ease(span(t,.5,3)));
+  speciesScene();groundCamera(t+17,ease(span(t,0,2)));
+  hud(7,t,'network',1);curFocus=holdFocus();markFocus(curFocus);
+  speciesPass(1,1,1);showHomes(SP[curFocus],1);drawNetwork(t,ease(span(t,.5,3)));
 }
 
-// ---------------------------------------------------------------- scene 9: the answer
-// The homes come down; category by category the map takes the GES colours; the
-// missing connections, the bottlenecks and the solved crossings are drawn on top;
-// then the question comes back out and frames the map, as it framed the planet.
-const GES=STORY.ges,gesArea=GD.areas||[];
-const gesRowOfArea=gesArea.map(id=>GES.findIndex(g=>g.id===id&&g.kind==='area'));
-const dotRow=new Uint8Array(MN).fill(15);for(let i=0;i<MN;i++){const c=(GD.cat||'')[i];if(c&&c!=='-'){const r=gesRowOfArea[+c];if(r>=0)dotRow[i]=r}}
-const gesCol=GES.map(g=>hex(g.colour));
-const gesStart=GES.map((g,k)=>2.2+k*.45);   // when each category arrives
-const gesLines=GES.map((g,k)=>{if(g.kind!=='line')return null;const arr=[];((GD.lines||{})[g.id]||[]).forEach(l=>{for(let j=0;j+3<l.length;j+=2)arr.push(mx(l[j]),GROUND+.6,mz(l[j+1]),mx(l[j+2]),GROUND+.6,mz(l[j+3]))});
+// ================================================================ scene 9: the answer
+// The homes and trips of one species fade; the map takes the GES map's colours in
+// three beats: homes, then links, then what is still to do. When the last beat
+// comes, homes and links step back so the problems stand out.
+const gesLines=GES.map((g,k)=>{const ls=(GD.lines||{})[g.id]||[];if(!ls.length)return null;const arr=[];
+  ls.forEach(l=>{for(let j=0;j+3<l.length;j+=2)arr.push(mx(l[j]),GROUND+.6,mz(l[j+1]),mx(l[j+2]),GROUND+.6,mz(l[j+3]))});
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
   const mat=g.id==='connection_missing'?new THREE.LineDashedMaterial({color:g.colour,dashSize:2.5,gapSize:2,transparent:true,opacity:0}):new THREE.LineBasicMaterial({color:g.colour,transparent:true,opacity:0});
   const o=new THREE.LineSegments(geo,mat);if(mat.isLineDashedMaterial)o.computeLineDistances();o.visible=false;scene.add(o);return o});
-const gesPts=GES.map((g,k)=>{if(g.kind!=='point')return null;const xy=(GD.points||{})[g.id]||[];const P_=pointsObject(Math.max(1,xy.length/2),7,0);
+const gesPts=GES.map((g,k)=>{const xy=(GD.points||{})[g.id]||[];if(!xy.length)return null;const P_=pointsObject(xy.length/2,8,0);
   for(let j=0;j<xy.length;j+=2){P_.p.set([mx(xy[j]),GROUND+1.5,mz(xy[j+1])],j/2*3);P_.c.set(gesCol[k],j/2*3)}
   P_.g.attributes.position.needsUpdate=true;P_.g.attributes.color.needsUpdate=true;P_.o.visible=false;return P_});
-function showGesMarks(a){GES.forEach((g,k)=>{const w=family(legendMode)==='ges'?wt[k]:1;
-  if(gesLines[k]){gesLines[k].visible=a>0;gesLines[k].material.opacity=(g.id==='connection_missing'?.55:.9)*a*Math.min(1,w)}
-  if(gesPts[k]){gesPts[k].o.visible=a>0;gesPts[k].m.opacity=a*Math.min(1,w)}})}
+let gesT=-1;
+// how strongly a family shows at time t: it comes in at its beat, and homes, links and
+// the background step back when "to do" arrives
+function famLevel(f,t){if(f<0)return 0;const id=FAM[f].id,m=ease(span(t,famStart[f],famStart[f]+1.5));
+  const back=id==='todo'?1:1-.25*ease(span(t,BEAT.todo,BEAT.todo+1.5));return m*back*(id==='context'?.55:id==='homes'?1.2:1)*(family(legendMode)==='ges'?wt[f]:1)}
+function showGesMarks(a){gesT=a>0?gesT:-1;GES.forEach((g,k)=>{const lv=a>0?famLevel(gesFam[k],gesT)*a:0;
+  if(gesLines[k]){gesLines[k].visible=lv>0;gesLines[k].material.opacity=(g.id==='connection_missing'?.6:g.family==='links'?.38:.85)*Math.min(1,lv)}
+  if(gesPts[k]){gesPts[k].o.visible=lv>0;gesPts[k].m.opacity=Math.min(1,lv)}})}
 function render9(t){
-  slide1(0);field.m.opacity=.55;fog(800,1750);showMap(true,1);setOutline(.85);setRings(k=>.55-k*.09);hideNetwork();
-  // the camera rises back over the whole map and then stays still, so the frame can hold
-  P.set(0,GROUND+660,360);L.set(0,GROUND,0);place(ease(span(t,0,5)));shift(1);
+  slide1(0);field.m.opacity=.55;fog(800,1750);showMap(true,1);setOutline(.85);setRings(groundRings);showInset(0);
+  P.set(0,GROUND+600,330);L.set(0,GROUND,0);place(ease(span(t,0,4)));shift(1);
   curFocus=holdFocus();
-  const drop=ease(span(t,0,2.2));speciesPass(1,1,1-drop);showShadow(t<2.4);threads.material.opacity=.1*(1-drop);setOutlineUp(1-drop);
-  panelFor(t<2?SC[7]:SC[8],t<2?'network':'ges',dip(t,2));
-  // recolour, category by category; land outside the GES goes grey
-  for(let i=0;i<MN;i++){const o=i*3,r=dotRow[i],z=outQuiet(i);
-    const m=r<15?ease(span(t,gesStart[r],gesStart[r]+1.2)):ease(span(t,2.2,3.4));
-    const tc=r<15?gesCol[r]:GREY,b=(insideOf[i]?1:.6)*z*(family(legendMode)==='ges'?wt[r<15?r:15]:1);
-    map.c[o]+=(tc[0]*b-map.c[o])*m;map.c[o+1]+=(tc[1]*b-map.c[o+1])*m;map.c[o+2]+=(tc[2]*b-map.c[o+2])*m}
+  // the species fades: its circles and trips go, its dots are already grey
+  const fade=1-span(t,0,1.5);showHomes(SP[curFocus],fade);if(fade>0)drawNetwork(t,fade);else hideNetwork();
+  hud(8,t,t<1.5?'network':'ges',dip(t,1.5));
+  speciesPass(1,1,1);
+  // the GES colours, family by family, on top of the grey map
+  for(let i=0;i<MN;i++){const it=dotItem[i];if(it===255)continue;const o=i*3,lv=famLevel(gesFam[it],t);if(lv<=0)continue;
+    const c=gesCol[it],b=(insideOf[i]?1:.5)*outQuiet(i)*Math.min(1.25,lv);
+    map.c[o]+=(c[0]*b-map.c[o])*Math.min(1,lv);map.c[o+1]+=(c[1]*b-map.c[o+1])*Math.min(1,lv);map.c[o+2]+=(c[2]*b-map.c[o+2])*Math.min(1,lv)}
   map.g.attributes.color.needsUpdate=true;
-  showGesMarks(ease(span(t,6.5,8.5)));
-  if(t<9)frameDirty=true;else{svg.style.opacity=1;frameQuestion(ease(span(t,9,12.5)),new THREE.Vector3(0,GROUND,0),170,1.45)}
+  gesT=t;showGesMarks(1);
 }
 
 // ---------------------------------------------------------------- moving through
+// Arrow keys, a swipe, or a click on a dot. With nobody pressing anything the
+// presentation moves on by itself after each movement and some reading time.
 const renders=[render1,render2,render3,render4,render5,render6,render7,render8,render9].slice(0,SC.length),ends=SC.map(s=>s.seconds);
-let si=0,t=reduce?ends[0]:0,last=performance.now(),lastShown='';
-const dots=document.getElementById('dots');dots.innerHTML=SC.map((_,i)=>`<i class="${i===0?'on':''}"></i>`).join('');
-const go=(s,at)=>{if(s===5)focusBase=0;frameDirty=true;hand.pos.copy(camera.position);hand.look.copy(look);si=s;t=reduce?ends[s]:at;letters.forEach(x=>x._d=null);lastShown='-';[...dots.children].forEach((d,i)=>d.classList.toggle('on',i===si))};
+let si=0,t=reduce?ends[0]:0,last=performance.now(),lastShown='',auto=true;
+const dotsEl=$('dots'),playEl=$('play');
+dotsEl.innerHTML=SC.map((s,i)=>`<button title="${esc((i+1)+' · '+(s.title||''))}" aria-label="Slide ${i+1}: ${esc(s.title||'')}"></button>`).join('');
+const go=(s,at)=>{if(s===5&&si!==6)curFocus=cyc[0]??0;hand.pos.copy(camera.position);hand.look.copy(look);si=s;t=reduce?ends[s]:at;letters.forEach(x=>x._d=null);lastShown='-';
+  [...dotsEl.children].forEach((d,i)=>d.classList.toggle('on',i===si))};
+const setAuto=a=>{auto=a;playEl.textContent=auto?'❚❚':'▶'};setAuto(true);go(0,t);
+const next=()=>{if(t<ends[si])t=ends[si];else if(si<ends.length-1)go(si+1,0);else go(0,0)};
+const prev=()=>{if(t>1.5)go(si,0);else if(si>0)go(si-1,ends[si-1]);else go(0,0)};
+dotsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setAuto(false);go([...dotsEl.children].indexOf(b),0)});
+playEl.addEventListener('click',()=>setAuto(!auto));
 addEventListener('keydown',e=>{
-  if(['ArrowRight',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();if(t<ends[si])t=ends[si];else if(si<ends.length-1)go(si+1,0);else go(0,0)}
-  if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();if(t>1.5)go(si,0);else if(si>0)go(si-1,ends[si-1]);else go(0,0)}
+  if(['ArrowRight',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();setAuto(false);next()}
+  if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();setAuto(false);prev()}
   if(/^[1-9]$/.test(e.key)&&legendMode){const r=legendEl.querySelectorAll('.lg')[+e.key-1];if(r)light(+r.dataset.v)}
-  if(e.key==='0'||e.key==='Escape')light(null)});
-let idleTimer;addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(idleTimer);idleTimer=setTimeout(()=>document.body.classList.add('idle'),2000)});
-idleTimer=setTimeout(()=>document.body.classList.add('idle'),2000);
-window.__go=go;window.__t=v=>{t=v};          // for testing: jump to a scene and a time
+  if(e.key==='0'||e.key==='Escape')light(null);
+  if(e.key==='n'||e.key==='N')document.body.classList.toggle('quiet');
+  if(e.key==='p'||e.key==='P')setAuto(!auto)});
+// swipe left or right anywhere outside the panel
+let touch=null;
+addEventListener('touchstart',e=>{if(e.target.closest('#panel,#nav'))return;const p=e.changedTouches[0];touch=[p.clientX,p.clientY]},{passive:true});
+addEventListener('touchend',e=>{if(!touch)return;const p=e.changedTouches[0],dx=p.clientX-touch[0],dy=p.clientY-touch[1];touch=null;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){setAuto(false);dx<0?next():prev()}},{passive:true});
+let idleTimer;addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(idleTimer);idleTimer=setTimeout(()=>document.body.classList.add('idle'),2500)});
+idleTimer=setTimeout(()=>document.body.classList.add('idle'),2500);
+window.__go=go;window.__t=v=>{t=v};window.__auto=setAuto;          // for testing: jump to a scene and a time
 function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;t=Math.min(ends[si]+600,t+dt);frameDt=dt;easeWeights(dt);
+  if(auto&&!reduce&&t>=ends[si]+(SC[si].read??6)){if(si<ends.length-1)go(si+1,0);else setAuto(false)}
   renders[si](t);renderer.render(scene,camera);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 }).catch(e=>{console.error(e);let el=document.getElementById('load');if(!el){el=document.createElement('div');el.id='load';document.body.appendChild(el)}el.textContent='Something went wrong: '+e.message});
