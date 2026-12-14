@@ -20,18 +20,56 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 #question h1{margin:0;font-weight:300;font-size:clamp(28px,4.4vw,64px);line-height:1.15;text-align:center;max-width:16em}
 #question .w{display:inline-block;white-space:nowrap}#question .l{display:inline-block}
 
-/* ---- the HUD: one calm panel for every word on screen, never inside the moving scene ----
-   top to bottom: the question, the slide's topic, its finding, a caption that follows
-   the movement, the list or legend (with small bars), one chart, and "how we know". */
-#panel{position:fixed;right:28px;top:50%;transform:translateY(-50%);width:min(340px,29vw);max-height:88vh;display:flex;flex-direction:column;
-  background:rgba(8,19,28,.8);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;backdrop-filter:blur(8px);opacity:0;transition:opacity 1.2s;pointer-events:none}
-#panel.map{pointer-events:auto}
-#pq{margin:0 0 10px;font-size:12px;color:var(--soft);font-weight:300;transition:opacity 1s}
-#ptitle{font-weight:400;font-size:12px;color:var(--soft);margin:0;letter-spacing:.02em;text-transform:uppercase}
-#find{margin:2px 0 6px;font-weight:500;font-size:18px;line-height:1.3}
-#cap{margin:0 0 12px;font-size:14px;color:#c8d4db;line-height:1.45;min-height:2.9em;transition:opacity .3s}
+/* ---- the HUD, in three places, each with one job ----
+   story (top left): the chapters, the question to guess, then the answer, a caption, and
+                     what we know so far;
+   key (right):      how to read the picture (symbols), the legend with its small bars, one chart;
+   details:          "How we know", a drawer that opens on request. */
+#story{position:fixed;left:24px;top:18px;width:min(400px,33vw);background:rgba(8,19,28,.74);border:1px solid var(--line);border-radius:16px;
+  padding:12px 18px 12px;backdrop-filter:blur(8px);opacity:0;transition:opacity 1.2s}
+#pq{margin:0;font-size:12px;color:var(--soft);font-weight:300}
+#chapters{display:flex;flex-wrap:nowrap;gap:10px;margin:5px 0 7px;font-size:11px;white-space:nowrap}
+#chapters button{background:none;border:0;padding:0;color:#4f6270;font:inherit;cursor:pointer}
+#chapters button.done{color:var(--soft)}#chapters button.done::before{content:"✓ "}
+#chapters button.now{color:var(--ink);font-weight:500}
+#ask{margin:0;font-size:18px;line-height:1.3;color:var(--ink);font-weight:400;transition:font-size .8s,color .8s}
+#story.revealed #ask{font-size:13px;color:var(--soft)}
+#find{margin:0;font-weight:500;font-size:18px;line-height:1.3;max-height:0;opacity:0;overflow:hidden;transition:max-height .9s,opacity .9s,margin .9s}
+#story.revealed #find{max-height:5em;opacity:1;margin:4px 0 0}
+#cap{margin:8px 0 0;font-size:14px;color:#c8d4db;line-height:1.45;transition:opacity .3s}
 #cap.swap{opacity:0}
-#pq,#ptitle,#find,#cap{flex:none}
+#known{margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-size:13px;color:var(--soft)}
+#known:empty{display:none}
+#known h4{margin:0 0 4px;font-size:11px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:#6f808c}
+#known li{list-style:none;margin:2px 0;transition:color 2s}#known ul{margin:0;padding:0}#known li::before{content:"✓ ";color:#9fe1cb}
+#known li.new{color:var(--ink)}
+/* during the talk only the newest line shows (hover for all); on the answer and the last slide, all of it */
+#story:not(.allknown) #known li:not(:last-child){display:none}#story:not(.allknown) #known:hover li{display:list-item}#story{pointer-events:auto}
+body.quiet #cap,body.quiet #known{display:none}
+
+#panel{position:fixed;right:24px;top:50%;transform:translateY(-50%);width:min(330px,27vw);max-height:86vh;display:flex;flex-direction:column;
+  background:rgba(8,19,28,.8);border:1px solid var(--line);border-radius:16px;padding:14px 18px 12px;backdrop-filter:blur(8px);opacity:0;transition:opacity 1.2s;pointer-events:none}
+#panel.map{pointer-events:auto}
+#ptitle{font-weight:400;font-size:12px;color:var(--soft);margin:0 0 8px;letter-spacing:.02em;text-transform:uppercase;flex:none}
+#howto{flex:none;margin:0 0 10px;font-size:12px;color:#c8d4db}#howto:empty{display:none}
+#howto div{display:flex;align-items:center;gap:8px;margin:3px 0}#howto svg{width:22px;height:12px;flex:none;overflow:visible}
+#howto h5{margin:0 0 4px;font-size:11px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:#6f808c}
+#legend .lhead{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#6f808c;margin:0 0 4px}
+#legend .toggle{color:var(--soft);font-size:12px}#legend .toggle b{background:none!important}
+#moreBtn{position:fixed;right:24px;bottom:16px;background:rgba(8,19,28,.8);border:1px solid var(--line);border-radius:999px;color:var(--soft);
+  font:12px "Hanken Grotesk",sans-serif;padding:6px 14px;cursor:pointer;opacity:0;transition:opacity 1s}
+#drawer{position:fixed;right:24px;bottom:52px;width:min(380px,40vw);background:rgba(8,19,28,.94);border:1px solid var(--line);border-radius:14px;
+  padding:14px 18px;font-size:13px;line-height:1.5;color:#c8d4db;display:none}
+#drawer.open{display:block}#drawer h4{margin:0 0 6px;font-size:11px;font-weight:400;letter-spacing:.04em;text-transform:uppercase;color:#6f808c}
+#drawer p{margin:0;max-height:40vh;overflow:auto}
+/* pointing labels and place names: small, still, and gone again after a few seconds */
+#callouts{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+#callouts text{font:12px "Hanken Grotesk",sans-serif;fill:#eef4f6;paint-order:stroke;stroke:#08131c;stroke-width:3px}
+#places{position:fixed;inset:0;pointer-events:none}
+#places span{position:absolute;transform:translate(-50%,-140%);font-size:12px;color:#c8d4db;white-space:nowrap;text-shadow:0 0 4px #08131c,0 0 8px #08131c;transition:opacity .2s}
+#places span.left{transform:translate(calc(-100% - 6px),-50%)}#places span.right{transform:translate(6px,-50%)}
+#places span.left::after{left:auto;right:-9px;top:50%;margin:-2.5px 0 0}#places span.right::after{left:-9px;top:50%;margin:-2.5px 0 0}
+#places span::after{content:"";position:absolute;left:50%;top:115%;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#c8d4db}
 #list{overflow:hidden;scroll-behavior:smooth;font-size:14px;line-height:1.4;flex:0 1 auto}
 .row{display:flex;align-items:center;gap:8px;color:var(--soft);max-height:0;opacity:0;overflow:hidden;transition:opacity .8s,max-height .8s}
 .row.on{max-height:24px;opacity:1}
@@ -58,10 +96,6 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 #chart text{font:12px "Hanken Grotesk",sans-serif;fill:var(--soft)}
 #chart .qr{background:#eef4f6;border-radius:10px;padding:8px;width:150px;margin:4px 0 8px}#chart .qr svg{display:block;width:100%;height:auto}
 #chart a{color:var(--ink);font-size:13px;word-break:break-all}
-#more{margin-top:10px;font-size:12px;color:var(--soft);border-top:1px solid var(--line);padding-top:8px}
-#more summary{cursor:pointer;list-style:none;color:var(--soft)}#more summary::before{content:"▸ ";}#more[open] summary::before{content:"▾ "}
-#more p{margin:6px 0 0;line-height:1.45;max-height:30vh;overflow:auto}
-body.quiet #cap,body.quiet #more{display:none}
 /* the corner inset: a second, small view of the same dots */
 #inset{position:fixed;left:24px;top:24px;width:200px;height:170px;border-radius:12px;background:rgba(8,19,28,.8);border:1px solid var(--line);opacity:0;transition:opacity 1s;pointer-events:none}
 #insetLabel{position:fixed;left:24px;top:198px;width:200px;text-align:center;font-size:12px;color:var(--soft);opacity:0;transition:opacity 1s}
@@ -80,25 +114,32 @@ body.idle #nav{opacity:.25}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:var(--soft)}
 /* phones and tall windows: the panel becomes a sheet at the bottom; tap the finding to fold it */
 @media (max-width:760px),(max-aspect-ratio:1/1){
-  #panel{left:0;right:0;bottom:0;top:auto;transform:none;width:auto;max-height:48vh;border-radius:16px 16px 0 0;padding:12px 16px 10px;pointer-events:auto}
-  #find{font-size:16px;cursor:pointer}#cap{font-size:13px;min-height:0}
-  #panel.folded #list,#panel.folded #chart,#panel.folded #more{display:none}
+  #panel{left:0;right:0;bottom:0;top:auto;transform:none;width:auto;max-height:40vh;border-radius:16px 16px 0 0;padding:10px 16px 10px;pointer-events:auto}
+  #story{left:8px;right:8px;top:38px;width:auto;padding:8px 12px}
+  #ask,#find{font-size:16px}#story.revealed #ask{font-size:12px}#cap{font-size:13px;margin-top:4px}
+  #known,#pq{display:none}#chapters{margin:0 0 4px;font-size:11px}
+  #howto{display:none}#ptitle{cursor:pointer}
+  #panel.folded #list,#panel.folded #chart{display:none}
+  #moreBtn{right:auto;left:8px;bottom:auto;top:8px}#drawer{right:8px;left:8px;width:auto;top:44px;bottom:auto}
   #list{overflow-y:auto}#chart{flex:none}
   #panel:not(.map) #list{max-height:6.3em}
   #inset,#insetLabel{display:none}
   #nav{top:8px;bottom:auto}
-  #compass{top:44px;bottom:auto}
+  #compass{display:none}
+  #nav{left:auto;right:6px}
   #nav button{padding:9px 7px}
 }
 </style>
 <div id="stage"></div>
 <div id="question"><h1 id="q"></h1></div>
+<div id="story"><p id="pq"></p><div id="chapters"></div><p id="ask"></p><h3 id="find"></h3><p id="cap"></p><div id="known"></div></div>
 <div id="panel">
-  <p id="pq"></p><h2 id="ptitle"></h2><h3 id="find"></h3><p id="cap"></p>
+  <h2 id="ptitle"></h2><div id="howto"></div>
   <div id="list"><div id="flow"></div><div id="summary"></div><div id="legend"></div></div>
   <div id="chart"></div>
-  <details id="more"><summary>How we know</summary><p></p></details>
 </div>
+<button id="moreBtn">How we know</button><div id="drawer"><h4>How we know</h4><p></p></div>
+<svg id="callouts" aria-hidden="true"></svg><div id="places" aria-hidden="true"></div>
 <canvas id="inset" width="400" height="340"></canvas><div id="insetLabel">Where it lies in Assen</div>
 <div id="compass"><svg viewBox="-15 -15 30 30" aria-label="North"><g id="needle"><path d="M0 -10 L4 5 L0 2.5 L-4 5 Z" fill="#eef4f6"/><text x="0" y="-12" text-anchor="middle" font-size="7" fill="#93a8b6">N</text></g></svg><div id="scale"><i></i><span></span></div></div>
 <div id="nav"><button id="play" title="Play or pause (P)" aria-label="Play or pause"></button><div id="dots"></div></div>
@@ -335,7 +376,8 @@ const qEl=document.getElementById('q');
 qEl.innerHTML=STORY.title.split(' ').map(w=>`<span class="w">${[...w].map(ch=>`<span class="l">${esc(ch)}</span>`).join('')}</span>`).join(' ');
 const letters=[...qEl.querySelectorAll('.l')];
 const $=id=>document.getElementById(id);
-const panel=$('panel'),list=$('list'),ptitle=$('ptitle'),pq=$('pq'),findEl=$('find'),capEl=$('cap'),chartEl=$('chart'),moreEl=$('more'),moreP=moreEl.querySelector('p');
+const panel=$('panel'),list=$('list'),ptitle=$('ptitle'),pq=$('pq'),findEl=$('find'),capEl=$('cap'),chartEl=$('chart');
+const storyEl=$('story'),askEl=$('ask'),chaptersEl=$('chapters'),knownEl=$('known'),howtoEl=$('howto'),moreBtn=$('moreBtn'),drawer=$('drawer'),drawerP=drawer.querySelector('p');
 pq.textContent=STORY.title;
 // while the data arrives: one row per dataset, in the order it arrives; at the end: one line per group
 const rows=new Map(),flow=$('flow');
@@ -343,20 +385,93 @@ flow.innerHTML=sets.map(h=>`<div class="row" data-id="${esc(h.id)}"><b style="ba
 flow.querySelectorAll('.row').forEach(e=>rows.set(e.dataset.id,e));
 $('summary').innerHTML=STORY.groups.filter(g=>gN[g.id]).map(g=>{const mine=sets.filter(h=>h.group===g.id);const rec=mine.reduce((s,h)=>s+(h.records||0),0);
   return `<div class="row"><b style="background:${g.colour}"></b><span>${esc(g.label)}</span><span>${mine.length} ${mine.length===1?"dataset":"datasets"} · ${fmt(rec)}</span></div>`}).join('');
-// tap the finding to fold the bottom sheet on a phone
-findEl.addEventListener('click',()=>{if(sheet.matches){panel.classList.toggle('folded');shiftNow=-1}});
-let shownFind='',shownCap=null,capTimer=0,shownMore=-1;
-function setFind(s){if(s!==shownFind){shownFind=s;findEl.textContent=s}}
+// tap the key's title to fold the bottom sheet on a phone; "How we know" opens a drawer
+ptitle.addEventListener('click',()=>{if(sheet.matches){panel.classList.toggle('folded');shiftNow=-1}});
+moreBtn.addEventListener('click',()=>drawer.classList.toggle('open'));
+let shownFind='',shownAsk='',shownCap=null,capTimer=0,shownMore=-1,shownChap='',knownShown=[];
+function setText(el,s,key){if(s!==el[key]){el[key]=s;el.textContent=s}}
 function setCap(s){if(s===shownCap)return;const first=shownCap===null;shownCap=s;clearTimeout(capTimer);
   if(first){capEl.textContent=s;return}capEl.classList.add('swap');capTimer=setTimeout(()=>{capEl.textContent=s;capEl.classList.remove('swap')},300)}
 // a species with one large home has nothing to gather or connect: say so, instead of "0 trips"
 const emptyFor=id=>{const sp=SP[curFocus]||{};return id==='homes'?sp.cores+sp.steps<=1:id==='network'?sp.works+sp.stuck===0:false};
 const beatAt=(sc,t)=>{let s='';(sc.beats||[]).forEach(b=>{if(t>=b.at)s=b.text});return fill(s)};
-// everything the panel shows for scene k at time t: mode is the legend's look (null: the dataset list)
-function hud(id,t,mode,a){const k=S(id),sc=SC[k];if(!sc)return;if(k>0)pq.style.opacity=1;panel.classList.toggle('end',id==='thanks');panel.classList.toggle('map',!!mode);ptitle.textContent=sc.title||'';
-  setFind(fill(sc.finding));setCap(sc.empty&&t>=1&&emptyFor(id)?fill(sc.empty):beatAt(sc,t));if(mode)setLegend(mode);
-  if(shownMore!==k){shownMore=k;moreP.textContent=fill(sc.more||'');moreEl.style.display=sc.more?'':'none'}
-  setChart(k,mode);panel.style.opacity=a}
+
+// ---- chapters: each is a question; each slide first asks you to guess, then shows the answer
+const CH=STORY.chapters||[];
+const chapterOf=k=>CH.findIndex(c=>c.id===SC[k].chapter);
+const lastOfChapter=c=>{let k=-1;SC.forEach((s,i)=>{if(s.chapter===CH[c].id)k=i});return k};
+chaptersEl.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=+b.dataset.c,first=SC.findIndex(s=>s.chapter===CH[c].id);if(first>=0){setAuto(false);go(first,0)}});
+function storyFor(k,t){const sc=SC[k],c=chapterOf(k),revealed=t>=(sc.reveal??0);
+  storyEl.classList.toggle('allknown',sc.id==='answer'||sc.id==='thanks');
+  storyEl.classList.toggle('revealed',revealed&&!!sc.ask);
+  // the chapter line: done, now, still to come
+  const chapKey=c+'|'+revealed;if(chapKey!==shownChap){shownChap=chapKey;
+    chaptersEl.innerHTML=CH.map((ch,i)=>{const done=i<c||(i===c&&k===lastOfChapter(c)&&revealed);return `<button data-c="${i}" class="${done?'done':i===c?'now':''}">${esc(ch.label)}</button>`}).join('')}
+  setText(askEl,fill(sc.ask||''),'_t');setText(findEl,fill(sc.finding||''),'_t');
+  // what we know so far: one line per answered chapter
+  const known=CH.filter((ch,i)=>i<c||(i===c&&k===lastOfChapter(c)&&revealed)).map(ch=>fill(ch.known||''));
+  if(known.join('|')!==knownShown.join('|')){const fresh=known.filter(x=>!knownShown.includes(x));knownShown=known;
+    knownEl.innerHTML=known.length?`<h4>What we know so far</h4><ul>${known.map(x=>`<li class="${fresh.includes(x)?'new':''}">${esc(x)}</li>`).join('')}</ul>`:'';
+    setTimeout(()=>knownEl.querySelectorAll('li.new').forEach(li=>li.classList.remove('new')),2500)}}
+
+// ---- how to read: the symbols on screen in this slide, each with what it means
+const SYM=STORY.symbols||{};
+function symbolSVG(shape,c){const w='#eef4f6',warm='#ff9f6a';
+  return {dot:`<circle cx="6" cy="6" r="3" fill="${c||w}"/>`,line:`<line x1="0" y1="6" x2="22" y2="6" stroke="${c||w}" stroke-width="1.5"/>`,
+    dash:`<line x1="0" y1="6" x2="22" y2="6" stroke="#c9d6de" stroke-width="1" stroke-dasharray="3 2"/>`,
+    dashwarm:`<line x1="0" y1="6" x2="22" y2="6" stroke="${warm}" stroke-width="1.2" stroke-dasharray="3 2"/>`,
+    warm:`<circle cx="6" cy="6" r="4" fill="${warm}"/>`,circle:`<circle cx="8" cy="6" r="5.5" fill="${c||w}" fill-opacity=".35" stroke="${c||w}"/>`,
+    arc:`<path d="M2 10 A9 9 0 0 1 16 2" fill="none" stroke="${c||'#d9b25f'}" stroke-width="4"/>`,
+    cluster:`<g fill="${c||'#b49ee0'}"><circle cx="4" cy="5" r="1.6"/><circle cx="8" cy="3" r="1.6"/><circle cx="9" cy="8" r="1.6"/><circle cx="5" cy="9" r="1.6"/><circle cx="18" cy="6" r="1.6" fill="#e3c26a"/></g>`,
+    ramp:`<g><circle cx="3" cy="6" r="2.5" fill="#3f8f9a"/><circle cx="10" cy="6" r="2.5" fill="#6cc4a0"/><circle cx="17" cy="6" r="2.5" fill="#fff3b0"/></g>`,
+    layer:`<path d="M1 3 L18 3 L21 9 L4 9 Z" fill="${c||w}" fill-opacity=".45"/>`,
+    gap:`<rect x="1" y="2" width="20" height="8" rx="2" fill="#03080c" stroke="#2a3a46"/>`}[shape]||''}
+let howtoKey='';
+function setHowto(k){const sc=SC[k],sp=SP[curFocus],c=sp?habOf(sp.hab).colour:null,key=k+'|'+c;if(key===howtoKey)return;howtoKey=key;
+  const items=(sc.symbols||[]).map(id=>SYM[id]).filter(Boolean);
+  howtoEl.innerHTML=items.length?`<h5>How to read</h5>`+items.map(m=>`<div><svg viewBox="0 0 22 12">${symbolSVG(m.shape,m.speciesColour?c:m.colour)}</svg><span>${esc(fill(m.label))}</span></div>`).join(''):''}
+
+// everything the HUD shows for scene id at time t: mode is the legend's look (null: the dataset list)
+function hud(id,t,mode,a){const k=S(id),sc=SC[k];if(!sc)return;panel.classList.toggle('end',id==='thanks');panel.classList.toggle('map',!!mode);ptitle.textContent=sc.title||'';
+  storyFor(k,t);setCap(sc.empty&&t>=1&&emptyFor(id)?fill(sc.empty):beatAt(sc,t));if(mode)setLegend(mode);setHowto(k);
+  if(shownMore!==k){shownMore=k;drawerP.textContent=fill(sc.more||'');moreBtn.style.display=sc.more?'':'none';drawer.classList.remove('open')}
+  setChart(k,mode);panel.style.opacity=a;storyEl.style.opacity=k===0?span(t,4.4,5.4):1;moreBtn.style.opacity=storyEl.style.opacity;
+  callouts(sc,t);placeNames(sc,t)}
+
+// ---- pointing labels: the first time a kind of mark appears, a label points at one of them
+const callEl=$('callouts');let callKey='';
+const toScreen=p=>{v.copy(p).project(camera);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight,v.z<1]};
+const W3=(x,y,z)=>new THREE.Vector3(x,y,z);
+function targetOf(name){const sp=SP[curFocus];
+  switch(name){
+    case 'ring':{const r=ringPolys[0];let best=r[0];r.forEach(q=>{if(q[0]>best[0])best=q});return W3(mx(best[0]),GROUND,mz(best[1]))}
+    case 'innerRing':return W3(Math.sin(.55)*74,GROUND,-Math.cos(.55)*74);
+    case 'outerRing':return W3(Math.sin(2.3)*152,GROUND,-Math.cos(2.3)*152);
+    case 'town':{const k=kinds.findIndex(x=>x.label==='Town');let n=0,a=W3(0,0,0);for(let i=0;i<MN;i+=7)if(kindOf[i]===k){a.x+=bTo[i*3];a.y+=bTo[i*3+1];a.z+=bTo[i*3+2];n++}return n?a.multiplyScalar(1/n):null}
+    case 'fit':{const r=RATE[sp.hab];let best=-1,bd=1e9;for(let i=0;i<NINS;i++)if(r[i]===2&&dCentre[i]<bd){bd=dCentre[i];best=i}return best<0?null:W3(mTo[best*3],GROUND,mTo[best*3+2])}
+    case 'home':{const H_=homesOf(sp);let h=null;H_.list.forEach(x=>{if(x.isCore&&(!h||x.r>h.r)&&x.r<35)h=x});return h?W3(h.x,GROUND,h.z):null}
+    case 'tripOk':{const N=netCache[sp.id];const l=N&&N.okL[0];return l?W3((l.A.x+l.B.x)/2,NY,(l.A.z+l.B.z)/2):null}
+    case 'stuck':{const N=netCache[sp.id];if(!N||!N.noL.length)return null;let l=N.noL[0];N.noL.forEach(x=>{const p=Math.hypot(x.A.x+(x.B.x-x.A.x)*x.s,x.A.z+(x.B.z-x.A.z)*x.s);if(p<Math.hypot(l.A.x+(l.B.x-l.A.x)*l.s,l.A.z+(l.B.z-l.A.z)*l.s))l=x});
+      return W3(l.A.x+(l.B.x-l.A.x)*l.s,NY,l.A.z+(l.B.z-l.A.z)*l.s)}
+    case 'hub':{let best=-1,bd=1e9;for(let i=0;i<NINS;i++)if(ovCount[i]>=11&&dCentre[i]<bd){bd=dCentre[i];best=i}return best<0?null:W3(mTo[best*3],GROUND,mTo[best*3+2])}
+    case 'core':{const k=GES.findIndex(g=>g.id==='core_green');let best=-1,bd=1e9;for(let i=0;i<NINS;i++)if(dotItem[i]===k&&dCentre[i]<bd){bd=dCentre[i];best=i}return best<0?null:W3(mTo[best*3],GROUND,mTo[best*3+2])}
+    case 'solve':{const k=GES.findIndex(g=>g.id==='bottleneck_solve');const P_=gesPts[k];return P_?W3(P_.p[0],P_.p[1],P_.p[2]):null}
+    case 'planet':{let p=null;nextPlanets.forEach(x=>{if(!p||x.size>p.size)p=x});return p?W3(...p.to):null}}
+  return null}
+const targetCache={};
+function callouts(sc,t){const pts=(sc.point||[]).filter(p=>t>=p.at&&t<p.at+5.5);
+  if(!pts.length){if(callKey){callKey='';callEl.innerHTML=''}return}callKey='x';
+  callEl.innerHTML=pts.map(p=>{const ck=sc.id+'|'+p.target+'|'+curFocus;const w=targetCache[ck]||(targetCache[ck]=targetOf(p.target));if(!w)return '';
+    const [x,y,ok]=toScreen(w);if(!ok)return '';const a=Math.min(span(t,p.at,p.at+.5),1-span(t,p.at+4.5,p.at+5.5));
+    const left=x>innerWidth*.55,lx=x+(left?-60:60),ly=y-46;
+    return `<g opacity="${a.toFixed(2)}"><circle cx="${x}" cy="${y}" r="7" fill="none" stroke="#eef4f6" stroke-width="1.2"/><line x1="${x+(left?-5:5)}" y1="${y-5}" x2="${lx}" y2="${ly}" stroke="#eef4f6" stroke-width=".8"/>
+      <text x="${lx+(left?-4:4)}" y="${ly-4}" text-anchor="${left?'end':'start'}">${esc(fill(p.text))}</text></g>`}).join('')}
+// ---- place names: a few, to set the scene, then they fade away
+const placesEl=$('places');
+placesEl.innerHTML=(STORY.places||[]).map(p=>`<span class="${p.side||''}">${esc(p.name)}</span>`).join('');
+const placeEls=[...placesEl.children];
+function placeNames(sc,t){const w=sc.places;const a=w?Math.min(span(t,w[0],w[0]+.8),1-span(t,w[1]-.8,w[1])):0;placesEl.style.opacity=a;if(!(a>0))return;
+  (STORY.places||[]).forEach((p,i)=>{const [x,y,ok]=toScreen(W3(mx(p.x),GROUND,mz(p.y)));placeEls[i].style.left=x+'px';placeEls[i].style.top=y+'px';placeEls[i].style.opacity=ok?1:0})}
 // a gentle swap: the panel dips out and back in around time `at`
 const dip=(t,at)=>clamp(Math.abs(t-at)/.6);
 
@@ -366,6 +481,11 @@ const dip=(t,at)=>clamp(Math.abs(t-at)/.6);
 // Looks: land, share (how much, in two columns), kinds (what each kind holds),
 // kindmap (each kind's share of Assen), species / homes / network, ges (families).
 const legendEl=$('legend');
+// the species shown: the featured few, or all of them when asked
+const FEAT=(STORY.featured||[]).map(id=>SP.findIndex(s=>s.id===id)).filter(k=>k>=0);
+const spList=()=>showAll||!FEAT.length?SP.map((_,k)=>k):FEAT;
+const LHEAD={species:'Land that fits, inside Assen',homes:'Homes: core areas + stepping stones',network:'Trips that work / get stuck',kinds:'What each kind is made of',
+  kindmap:'Share of Assen',overlap:'Share of the land that fits',next:'Estimated size',ges:'Inside the municipality',land:'',share:''};
 const barHTML=parts=>`<span class="bar">${parts.map(([f,c])=>`<i style="width:${(clamp(f)*100).toFixed(1)}%;background:${c}"></i>`).join('')}</span>`;
 const maxOf=(arr,f)=>Math.max(1e-9,...arr.map(f));
 function legendRows(mode){
@@ -376,12 +496,12 @@ function legendRows(mode){
     sub:Object.keys(k.shares).slice(0,3).map(id=>(luStory[id]||{label:id}).label.toLowerCase()).join(', ')}));
   if(mode==='kindmap'){const mx_=Math.max(...kindShare);return kinds.map(k=>({v:k.i,label:k.label,colour:k.colour,
     right:barHTML([[kindShare[k.i]/mx_,k.colour]])+`<span class="nb">${pct(kindShare[k.i])}</span>`}))}
-  if(mode==='species'){const m=maxOf(SP,s=>s.fitHa);return SP.map((sp,k)=>({v:k,label:sp.label,colour:habOf(sp.hab).colour,sub:'needs '+habOf(sp.hab).label,
+  if(mode==='species'){const m=maxOf(SP,s=>s.fitHa);return spList().map(k=>[SP[k],k]).map(([sp,k])=>({v:k,label:sp.label,colour:habOf(sp.hab).colour,sub:'needs '+habOf(sp.hab).label,
     right:barHTML([[sp.fitHa/m,habOf(sp.hab).colour]])+`<span class="nb">${fmt(sp.fitHa)} ha</span>`}))}
-  if(mode==='homes'){const m=maxOf(SP,s=>s.cores+s.steps);return SP.map((sp,k)=>({v:k,label:sp.label,colour:habOf(sp.hab).colour,
+  if(mode==='homes'){const m=maxOf(SP,s=>s.cores+s.steps);return spList().map(k=>[SP[k],k]).map(([sp,k])=>({v:k,label:sp.label,colour:habOf(sp.hab).colour,
     sub:[sp.cores&&`${sp.cores} core area${sp.cores>1?'s':''}`,sp.steps&&`${sp.steps} stepping stone${sp.steps>1?'s':''}`].filter(Boolean).join(' · ')||'no home yet',
     right:barHTML([[sp.cores/m,habOf(sp.hab).colour],[sp.steps/m,habOf(sp.hab).colour+'77']])+`<span class="nb">${sp.cores+sp.steps}</span>`}))}
-  if(mode==='network'){const m=maxOf(SP,s=>s.works+s.stuck);return SP.map((sp,k)=>({v:k,label:sp.label,colour:habOf(sp.hab).colour,
+  if(mode==='network'){const m=maxOf(SP,s=>s.works+s.stuck);return spList().map(k=>[SP[k],k]).map(([sp,k])=>({v:k,label:sp.label,colour:habOf(sp.hab).colour,
     sub:sp.works+sp.stuck?`${sp.works} trip${sp.works===1?'':'s'} work · ${sp.stuck} stuck`:'no trips between homes',
     right:barHTML([[sp.works/m,habOf(sp.hab).colour],[sp.stuck/m,'#ff9f6a']])+`<span class="nb">${sp.works}/${sp.stuck}</span>`}))}
   if(mode==='overlap'){const n=OB.map(()=>0);for(let i=0;i<MN;i++)if(ovBucket[i]<15)n[ovBucket[i]]++;const all=n.reduce((a,b)=>a+b,0)||1,m=Math.max(...n);
@@ -391,18 +511,19 @@ function legendRows(mode){
       todo:tot('connection_missing')!=null?fmt(tot('connection_missing'))+' km':'',context:tot('meadow_arable_birds')!=null?fmt(tot('meadow_arable_birds'))+' ha':''};
     return FAM.map((f,k)=>({v:k,label:f.label,colour:f.colour,sub:f.note,right:`<span class="nb">${num[f.id]||''}</span>`}))}
   return []}
-let legendMode='',lit=null,marked=null;
+let legendMode='',lit=null,marked=null,showAll=false;
 const family=m=>m==='kinds'||m==='kindmap'?'kinds':m==='ges'?'ges':m==='overlap'?'overlap':m==='next'?'next':(m==='species'||m==='homes'||m==='network')?'species':m?'land':'';
-function setLegend(mode){if(mode===legendMode)return;marked=undefined;if(family(mode)!==family(legendMode))lit=null;legendMode=mode;
-  legendEl.innerHTML=(mode==='share'?`<div class="lh"><span></span><span></span><span>Assen</span><span>Around</span></div>`:'')+legendRows(mode).map(r=>
-    `<div class="lg" data-v="${r.v}"><b style="background:${r.colour}"></b><span class="nm">${esc(r.label)}${r.sub?`<i>${esc(r.sub)}</i>`:''}</span>${r.right||''}</div>`).join('');
+function setLegend(mode,force){if(mode===legendMode&&!force)return;marked=undefined;if(family(mode)!==family(legendMode))lit=null;legendMode=mode;
+  const toggle=family(mode)==='species'&&FEAT.length&&FEAT.length<SP.length?`<div class="lg toggle" data-v="all"><b></b><span class="nm">${showAll?'Show the four we follow':'Show all '+SP.length+' species'}</span><span></span><span></span></div>`:'';
+  legendEl.innerHTML=(LHEAD[mode]?`<div class="lhead">${LHEAD[mode]}</div>`:'')+(mode==='share'?`<div class="lh"><span></span><span></span><span>Assen</span><span>Around</span></div>`:'')+legendRows(mode).map(r=>
+    `<div class="lg" data-v="${r.v}"><b style="background:${r.colour}"></b><span class="nm">${esc(r.label)}${r.sub?`<i>${esc(r.sub)}</i>`:''}</span>${r.right||''}</div>`).join('')+toggle;
   legendEl.querySelectorAll('.lg').forEach(e=>{if(e.children.length<4)e.insertAdjacentHTML('beforeend','<span></span>'.repeat(4-e.children.length))});
   legendEl.classList.toggle('compact',family(mode)==='species'||family(mode)==='ges'||mode==='kinds');markLit()}
 function markLit(v=lit){marked=v;legendEl.classList.toggle('some',v!==null);legendEl.querySelectorAll('.lg').forEach(e=>e.classList.toggle('lit',+e.dataset.v===v))}
 // in the species legend the row in focus is always marked, also while cycling
 function markFocus(f){if(marked!==f||!legendEl.classList.contains('some'))markLit(f)}
 function light(v){lit=(v===null||v===lit)?null:v;markLit()}
-legendEl.addEventListener('click',e=>{const r=e.target.closest('.lg');if(r)light(+r.dataset.v)});
+legendEl.addEventListener('click',e=>{const r=e.target.closest('.lg');if(!r)return;if(r.dataset.v==='all'){showAll=!showAll;setLegend(legendMode,true);markFocus(curFocus);return}light(+r.dataset.v)});
 // per row weight, eased every frame toward lit (1.25) or dimmed (.16)
 const wt=new Float32Array(16).fill(1);
 function easeWeights(dt){for(let v=0;v<16;v++){const goal=lit===null?1:v===lit?1.25:.16;wt[v]+=(goal-wt[v])*Math.min(1,dt*6)}}
@@ -456,8 +577,9 @@ function cameraAt(t){const k=span(t,4,24);const a=0.05*t+Math.PI*2*ease(k);const
   camPos.set(Math.sin(a)*dist,Math.sin(Math.PI*k)*70+Math.sin(t*.12)*12,Math.cos(a)*dist);camera.position.copy(camPos);look.set(0,0,0);camera.lookAt(look);camera.updateMatrixWorld()}
 function place(k){camera.position.lerpVectors(hand.pos,P,k);look.lerpVectors(hand.look,L,k);camera.lookAt(look);camera.updateMatrixWorld()}
 // the scene sits beside the panel on the right (or above the bottom sheet): shift the picture by half the panel's size
-function shift(a){const side=!sheet.matches,size_=side?panel.offsetWidth+28:panel.offsetHeight,s=Math.round(a*size_/2);const key=s*(side?1:-1);if(key===shiftNow)return;shiftNow=key;
-  if(s)camera.setViewOffset(innerWidth,innerHeight,side?s:0,side?0:s,innerWidth,innerHeight);else camera.clearViewOffset();camera.updateProjectionMatrix()}
+function shift(a){const side=!sheet.matches,sx=side?Math.round(a*(panel.offsetWidth+24)/2):0,sy=Math.round(a*((side?storyEl.offsetHeight*.25:storyEl.offsetHeight/2-panel.offsetHeight/2)));
+  const key=sx+'|'+sy;if(key===shiftNow)return;shiftNow=key;
+  if(sx||sy)camera.setViewOffset(innerWidth,innerHeight,sx,-sy,innerWidth,innerHeight);else camera.clearViewOffset();camera.updateProjectionMatrix()}
 // north is -z on the map; project north and east from the map's centre to see how they lie on screen
 const compassEl=$('compass'),needle=$('needle'),scaleBar=compassEl.querySelector('#scale i'),scaleTxt=compassEl.querySelector('#scale span');
 const pScr=(x,z)=>{v.set(x,GROUND,z).project(camera);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]};
@@ -468,7 +590,7 @@ function compass(a){compassEl.style.opacity=a;if(!(a>0))return;const p0=pScr(0,0
   const key=Math.round(ang)+'|'+Math.round(px);if(key===compassKey)return;compassKey=key;
   needle.setAttribute('transform',`rotate(${ang.toFixed(1)})`);scaleBar.style.width=px.toFixed(0)+'px';scaleTxt.textContent=km===.5?'500 m':km+' km'}
 function fog(near,far){scene.fog.near=near;scene.fog.far=far}
-function groundCamera(t,k){const a=Math.sin(t*.05)*.22;P.set(Math.sin(a)*530,GROUND+440,Math.cos(a)*530);L.set(0,GROUND,0);place(k);shift(1)}
+function groundCamera(t,k){const a=Math.sin(t*.05)*.22;P.set(Math.sin(a)*580,GROUND+470,Math.cos(a)*580);L.set(0,GROUND,0);place(k);shift(1)}
 
 // ---------------------------------------------------------------- drawing the map dots
 // pos(i,o) writes dot i's position into map.p at o; colours mix two of the colour
@@ -488,7 +610,7 @@ function noSpecies(){showHomes(0);hideNetwork();showGesMarks(0);showNext(0);show
 function render1(t){
   noSpecies();showInset(0);compass(0);
   cameraAt(t);shift(sheet.matches?1:0);fog(500,1150);slide1(1);showMap(false,0);setOutline(0);setRings(()=>0);
-  legendMode='';hud('question-pulls',t,null,span(t,4.4,5.4));pq.style.opacity=span(t,23,26);
+  legendMode='';hud('question-pulls',t,null,span(t,4.4,5.4));
   // the question sits in the data, then collapses into one point
   const qIn=span(t,.3,1.8),col_=ease(span(t,3,5.4));
   letters.forEach((s,i)=>{if(col_===0){s.style.transform='';s.style.opacity=qIn;return}
@@ -519,7 +641,7 @@ function drift(t){if(Math.abs(t-lastDrift)<.03)return;lastDrift=t;const d=t*.06;
 // right above its own place; then it rains straight down: Assen first, from the
 // middle out, then the land around it, zone by zone, each zone quieter.
 function render2(t){
-  noSpecies();showInset(0);pq.style.opacity=1;compass(span(t,6,8));
+  noSpecies();showInset(0);compass(span(t,6,8));
   const out=1-span(t,0,1.2);slide1(out);planet.o.visible=t<1.6;planet.m.opacity=1-span(t,.3,1.4);far.forEach(f=>{f.o.visible=t<3;f.m.opacity=1-span(t,0,2.5)});
   core.material.opacity=.3*out;halo.material.opacity=0;field.m.opacity=1-.45*span(t,0,4);
   fog(500+300*span(t,0,8),1150+600*span(t,0,8));
@@ -618,7 +740,7 @@ const homesOf=sp=>homeCache[sp.id]||(homeCache[sp.id]=buildHomes(sp));
 const SWEEP=1.6,sweep={from:-1,to:-1,t0:-99};
 function setFocus(f,instant){curFocus=f;if(f===sweep.to)return;
   if(instant||sweep.to<0){sweep.from=sweep.to=f;sweep.t0=-99}else{sweep.from=sweep.to;sweep.to=f;sweep.t0=clock}}
-const sweepQ=()=>clamp((clock-sweep.t0)/SWEEP);
+const sweepQ=()=>{const q=clamp((clock-sweep.t0)/SWEEP);if(q>=1)sweep.from=sweep.to;return q};   // once the sweep is done, only the new species remains
 const sweepX=()=>sweepQ()>=1?1e9:-430+ease(sweepQ())*860;
 const sweepLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,GROUND+1.6,-420),new THREE.Vector3(0,GROUND+1.6,420)]),
   new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));sweepLine.visible=false;scene.add(sweepLine);
@@ -630,7 +752,8 @@ const spA=()=>SP[sweep.from<0?curFocus:sweep.from],spB=()=>SP[sweep.to<0?curFocu
 function showHomes(a){for(const id in homeCache)homeCache[id].g.visible=false;if(!(a>0))return;
   const A=spA(),B=spB(),sx=sweepX(),sc=.35+.65*ease(a);
   (A===B?[[B,()=>true]]:[[A,h=>h.x>=sx],[B,h=>h.x<sx]]).forEach(([sp,on])=>{const H_=homesOf(sp);H_.g.visible=true;
-    H_.list.forEach(h=>{const v=on(h)?a:0;h.disc.material.opacity=.32*v*(h.isCore?1:.75)*(h.big?.2:1);h.edge.material.opacity=.85*v;h.disc.scale.set(sc,sc,1);h.edge.scale.set(sc,1,sc)})})}
+    H_.list.forEach(h=>{const v=on(h)?a:0;h.disc.visible=h.edge.visible=v>0;   // a fully transparent shape still darkens the fog: hide it outright
+      h.disc.material.opacity=.32*v*(h.isCore?1:.75)*(h.big?.2:1);h.edge.material.opacity=.85*v;h.disc.scale.set(sc,sc,1);h.edge.scale.set(sc,1,sc)})})}
 
 // One pass over all dots for the species in focus.
 //   intro(i): 0..1 from the kinds map to the grey map, per dot
@@ -732,7 +855,7 @@ const fromCloud=S('overlap')>=0&&S('overlap')===S('answer')-1;   // does the ans
 function render9(t){
   slide1(0);field.m.opacity=.55;fog(800,1750);showMap(true,1);setOutline(.85*(fromCloud?span(t,1,3):1));setRings(k=>groundRings(k)*(fromCloud?span(t,1,3):1));showInset(0);showNext(0);showLayers(0);
   compass(fromCloud?span(t,2,4):1);
-  P.set(0,GROUND+600,330);L.set(0,GROUND,0);place(ease(span(t,0,fromCloud?5:4)));shift(1);
+  P.set(0,GROUND+760,430);L.set(0,GROUND,0);place(ease(span(t,0,fromCloud?5:4)));shift(1);
   setFocus(holdFocus());
   if(fromCloud){showHomes(0);hideNetwork()}
   else{const fade=1-span(t,0,1.5);showHomes(fade);if(fade>0)drawNetwork(fade,true);else hideNetwork()}   // the species fades
@@ -858,7 +981,7 @@ function renderThanks(t){
   slide1(0);core.visible=halo.visible=true;core.material.opacity=ease(span(t,3,5));halo.material.opacity=(.35+.12*Math.sin(clock*1.1))*ease(span(t,3,5.5));
   setOutline(.6*(1-span(t,0,2)));setRings(k=>groundRings(k)*.7*(1-span(t,0,2)));
   const a=t*.05;P.set(Math.sin(a)*420,30,Math.cos(a)*420);L.set(0,0,0);place(ease(span(t,0,4.5)));shift(1);
-  hud('thanks',t,null,1);panel.classList.add('done');pq.style.opacity=1;
+  hud('thanks',t,null,1);panel.classList.add('done');
   showMap(true,1);
   const breathe=1+.025*Math.sin(clock*1.1),alive=ease(span(t,5,7));
   for(let i=0;i<MN;i++){const o=i*3,q=ease(span(t,thDelay[i],thDelay[i]+3.2)),z=outQuiet(i)*.5,s=1+(breathe-1)*alive;
@@ -892,7 +1015,7 @@ playEl.addEventListener('click',()=>setAuto(!auto));
 addEventListener('keydown',e=>{
   if(['ArrowRight',' ','PageDown','Enter'].includes(e.key)){e.preventDefault();setAuto(false);next()}
   if(['ArrowLeft','PageUp','Backspace'].includes(e.key)){e.preventDefault();setAuto(false);prev()}
-  if(/^[1-9]$/.test(e.key)&&legendMode){const r=legendEl.querySelectorAll('.lg')[+e.key-1];if(r)light(+r.dataset.v)}
+  if(/^[1-9]$/.test(e.key)&&legendMode){const r=legendEl.querySelectorAll('.lg:not(.toggle)')[+e.key-1];if(r)light(+r.dataset.v)}
   if(e.key==='0'||e.key==='Escape')light(null);
   if(e.key==='n'||e.key==='N')document.body.classList.toggle('quiet');
   if(e.key==='p'||e.key==='P')setAuto(!auto)});
