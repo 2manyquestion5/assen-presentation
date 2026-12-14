@@ -23,7 +23,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 /* ---- the HUD: one calm panel for every word on screen, never inside the moving scene ----
    top to bottom: the question, the slide's topic, its finding, a caption that follows
    the movement, the list or legend (with small bars), one chart, and "how we know". */
-#panel{position:fixed;left:28px;top:50%;transform:translateY(-50%);width:min(340px,29vw);max-height:88vh;display:flex;flex-direction:column;
+#panel{position:fixed;right:28px;top:50%;transform:translateY(-50%);width:min(340px,29vw);max-height:88vh;display:flex;flex-direction:column;
   background:rgba(8,19,28,.8);border:1px solid var(--line);border-radius:16px;padding:16px 20px 14px;backdrop-filter:blur(8px);opacity:0;transition:opacity 1.2s;pointer-events:none}
 #panel.map{pointer-events:auto}
 #pq{margin:0 0 10px;font-size:12px;color:var(--soft);font-weight:300;transition:opacity 1s}
@@ -40,6 +40,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 #summary{display:none}#summary .row{white-space:nowrap;color:var(--ink);font-weight:500;max-height:30px;opacity:1;padding:3px 0}
 #summary .row b{width:9px;height:9px}#summary .row span:last-child{color:var(--soft);font-weight:400;font-size:13px}
 #panel.done #flow{display:none}#panel.done #summary{display:block}
+#panel.end #list{display:none}
 #legend{display:none}#panel.map #flow,#panel.map #summary{display:none}#panel.map #legend{display:block}
 /* the legend: one row per class; a lit row lights that class everywhere; a thin bar shows how much */
 #legend .lh,#legend .lg{display:grid;grid-template-columns:12px 1fr auto auto;gap:2px 10px;align-items:center}
@@ -55,21 +56,27 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1
 #legend.compact .nm i{display:none}#legend.compact .lg.lit .nm i{display:block}
 #chart{margin-top:10px}#chart:empty{display:none}#chart svg{display:block;width:100%;height:auto}
 #chart text{font:12px "Hanken Grotesk",sans-serif;fill:var(--soft)}
+#chart .qr{background:#eef4f6;border-radius:10px;padding:8px;width:150px;margin:4px 0 8px}#chart .qr svg{display:block;width:100%;height:auto}
+#chart a{color:var(--ink);font-size:13px;word-break:break-all}
 #more{margin-top:10px;font-size:12px;color:var(--soft);border-top:1px solid var(--line);padding-top:8px}
 #more summary{cursor:pointer;list-style:none;color:var(--soft)}#more summary::before{content:"▸ ";}#more[open] summary::before{content:"▾ "}
 #more p{margin:6px 0 0;line-height:1.45;max-height:30vh;overflow:auto}
 body.quiet #cap,body.quiet #more{display:none}
 /* the corner inset: a second, small view of the same dots */
-#inset{position:fixed;right:24px;bottom:56px;width:200px;height:170px;border-radius:12px;background:rgba(8,19,28,.8);border:1px solid var(--line);opacity:0;transition:opacity 1s;pointer-events:none}
-#insetLabel{position:fixed;right:24px;bottom:34px;width:200px;text-align:center;font-size:12px;color:var(--soft);opacity:0;transition:opacity 1s}
+#inset{position:fixed;left:24px;top:24px;width:200px;height:170px;border-radius:12px;background:rgba(8,19,28,.8);border:1px solid var(--line);opacity:0;transition:opacity 1s;pointer-events:none}
+#insetLabel{position:fixed;left:24px;top:198px;width:200px;text-align:center;font-size:12px;color:var(--soft);opacity:0;transition:opacity 1s}
 /* moving between slides: small dots, each one clickable, and a quiet play/pause */
-#nav{position:fixed;right:14px;bottom:10px;display:flex;align-items:center;gap:2px;opacity:.6;transition:opacity 1s}
+#nav{position:fixed;left:14px;bottom:10px;display:flex;align-items:center;gap:2px;opacity:.6;transition:opacity 1s}
 body.idle #nav{opacity:.25}
 #nav button{background:none;border:0;padding:6px;cursor:pointer;color:var(--soft);font:12px "Hanken Grotesk",sans-serif;line-height:1}
 #dots{display:flex}
 #dots button::before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25)}
 #dots button.on::before{background:rgba(255,255,255,.85)}#dots button:hover::before{background:rgba(255,255,255,.6)}
 #play{width:26px}
+/* north arrow (turns with the camera) and scale bar, on the map slides */
+#compass{position:fixed;left:18px;bottom:44px;display:flex;align-items:center;gap:12px;opacity:0;transition:opacity .8s;pointer-events:none;color:var(--soft);font-size:11px}
+#compass svg{width:30px;height:30px;overflow:visible}
+#scale{display:flex;flex-direction:column;gap:3px}#scale i{display:block;height:4px;border:1px solid var(--soft);border-top:0}
 #load{position:fixed;inset:0;display:grid;place-items:center;color:var(--soft)}
 /* phones and tall windows: the panel becomes a sheet at the bottom; tap the finding to fold it */
 @media (max-width:760px),(max-aspect-ratio:1/1){
@@ -77,8 +84,10 @@ body.idle #nav{opacity:.25}
   #find{font-size:16px;cursor:pointer}#cap{font-size:13px;min-height:0}
   #panel.folded #list,#panel.folded #chart,#panel.folded #more{display:none}
   #list{overflow-y:auto}#chart{flex:none}
+  #panel:not(.map) #list{max-height:6.3em}
   #inset,#insetLabel{display:none}
   #nav{top:8px;bottom:auto}
+  #compass{top:44px;bottom:auto}
   #nav button{padding:9px 7px}
 }
 </style>
@@ -91,13 +100,16 @@ body.idle #nav{opacity:.25}
   <details id="more"><summary>How we know</summary><p></p></details>
 </div>
 <canvas id="inset" width="400" height="340"></canvas><div id="insetLabel">Where it lies in Assen</div>
+<div id="compass"><svg viewBox="-15 -15 30 30" aria-label="North"><g id="needle"><path d="M0 -10 L4 5 L0 2.5 L-4 5 Z" fill="#eef4f6"/><text x="0" y="-12" text-anchor="middle" font-size="7" fill="#93a8b6">N</text></g></svg><div id="scale"><i></i><span></span></div></div>
 <div id="nav"><button id="play" title="Play or pause (P)" aria-label="Play or pause"></button><div id="dots"></div></div>
 <div id="load">Loading…</div>
 <script src="story.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <script>
 {
 const STORY=window.STORY,SC=STORY.scenes;
+const S=id=>SC.findIndex(s=>s.id===id);           // a scene's place in the story, by its id
 const fmt=n=>Math.round(n).toLocaleString('en-GB');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -106,7 +118,7 @@ const span=(t,a,b)=>clamp((t-a)/(b-a));            // 0 before a, 1 after b
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sheet=matchMedia('(max-width:760px),(max-aspect-ratio:1/1)');   // panel at the bottom?
 
-Promise.all(['data/harvest.json','data/landcover.json','data/area_outline.geojson','data/rings.json','data/landscape.json','data/needs.json','data/ges.json'].map(u=>fetch(u).then(r=>r.json()))).then(([H,LC,OUT,RINGS,LS,ND,GD])=>{
+Promise.all(['data/harvest.json','data/landcover.json','data/area_outline.geojson','data/rings.json','data/landscape.json','data/needs.json','data/ges.json','data/overlap.json'].map(u=>fetch(u).then(r=>r.json()))).then(([H,LC,OUT,RINGS,LS,ND,GD,OV])=>{
 document.getElementById('load').remove();
 const byId=Object.fromEntries(H.map(h=>[h.id,h]));
 const groupOf=Object.fromEntries(STORY.groups.map(g=>[g.id,g]));
@@ -222,7 +234,7 @@ const luCol=luIndex.map(id=>hex((luStory[id]||{colour:'#555'}).colour)),kCol=kin
 const cA=new Float32Array(MN*3),cLand=new Float32Array(MN*3),cRing=new Float32Array(MN*3),cKind=new Float32Array(MN*3),cBlob=new Float32Array(MN*3);
 // positions: from the planet (mFrom), in the cloud ceiling (cTo), on the map (mTo), in the two rings (rTo), in the cloud (bTo)
 const mFrom=new Float32Array(MN*3),cTo=new Float32Array(MN*3),mTo=new Float32Array(MN*3),rTo=new Float32Array(MN*3),bTo=new Float32Array(MN*3);
-const cDelay=new Float32Array(MN),mDelay=new Float32Array(MN),rDelay=new Float32Array(MN),bDelay=new Float32Array(MN),hDelay=new Float32Array(MN),lift=new Float32Array(MN);
+const thDelay=new Float32Array(MN),cDelay=new Float32Array(MN),mDelay=new Float32Array(MN),rDelay=new Float32Array(MN),bDelay=new Float32Array(MN),hDelay=new Float32Array(MN),lift=new Float32Array(MN);
 const BLOB=new THREE.Vector3(0,GROUND+200,0),BS=1.1;
 mapDots.forEach(([x,y,c,ins],i)=>{const o=i*3,j=Math.floor(rnd()*PN)*3;
   mFrom.set([target[j],target[j+1],target[j+2]],o);cA.set([col[j/3].r,col[j/3].g,col[j/3].b],o);
@@ -233,7 +245,7 @@ mapDots.forEach(([x,y,c,ins],i)=>{const o=i*3,j=Math.floor(rnd()*PN)*3;
   const kc=kCol[kindOf[i]],kb=ins?1.08:.3+.65*b;cKind.set([kc[0]*kb,kc[1]*kb,kc[2]*kb],o);cBlob.set([kc[0]*1.05,kc[1]*1.05,kc[2]*1.05],o);
   bTo.set([BLOB.x+LS.pos[o]*BS,BLOB.y+LS.pos[o+1]*BS,BLOB.z+LS.pos[o+2]*BS],o);
   // slide 2: the planet spreads into a ceiling; then Assen rains first, from the middle out; then the land around it, zone by zone
-  cDelay[i]=.4+rnd()*1.2;
+  cDelay[i]=.4+rnd()*1.2;thDelay[i]=.3+rnd()*2.6;
   mDelay[i]=ins?3.2+clamp(Math.hypot(mx(x),mz(y))/150)*3.4+rnd()*1:ZT(z)+rnd()*1.1;
   hDelay[i]=.8+kindOf[i]*.45+rnd()*.9;lift[i]=24+rnd()*26});
 
@@ -298,6 +310,8 @@ function token(k){const [a,b]=k.split('.');const sp=SP[curFocus]||{};
   if(k==='datasets')return sets.length;
   if(k==='records')return fmt(sets.reduce((s,h)=>s+(h.records||0),0));
   if(a==='in'||a==='out'){const c=luIndex.indexOf(b);return c<0?null:pct(shareOf[a][c]||0)}
+  if(k==='layer.n')return layerN;if(k==='layer.species')return ((SP[(layerOrder||[])[layerN-1]]||{}).label||'').toLowerCase();
+  if(k==='updated'){const d=sets.map(when).filter(Boolean).sort().pop();return d?new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}):null}
   if(k==='kinds')return kinds.length;if(k==='species')return SP.length;
   if(k==='focus')return (sp.label||'').toLowerCase();
   if(k==='focus.habitat')return habOf(sp.hab).label;
@@ -335,10 +349,12 @@ let shownFind='',shownCap=null,capTimer=0,shownMore=-1;
 function setFind(s){if(s!==shownFind){shownFind=s;findEl.textContent=s}}
 function setCap(s){if(s===shownCap)return;const first=shownCap===null;shownCap=s;clearTimeout(capTimer);
   if(first){capEl.textContent=s;return}capEl.classList.add('swap');capTimer=setTimeout(()=>{capEl.textContent=s;capEl.classList.remove('swap')},300)}
+// a species with one large home has nothing to gather or connect: say so, instead of "0 trips"
+const emptyFor=id=>{const sp=SP[curFocus]||{};return id==='homes'?sp.cores+sp.steps<=1:id==='network'?sp.works+sp.stuck===0:false};
 const beatAt=(sc,t)=>{let s='';(sc.beats||[]).forEach(b=>{if(t>=b.at)s=b.text});return fill(s)};
 // everything the panel shows for scene k at time t: mode is the legend's look (null: the dataset list)
-function hud(k,t,mode,a){const sc=SC[k];if(k>0)pq.style.opacity=1;panel.classList.toggle('map',!!mode);ptitle.textContent=sc.title||'';
-  setFind(fill(sc.finding));setCap(beatAt(sc,t));if(mode)setLegend(mode);
+function hud(id,t,mode,a){const k=S(id),sc=SC[k];if(!sc)return;if(k>0)pq.style.opacity=1;panel.classList.toggle('end',id==='thanks');panel.classList.toggle('map',!!mode);ptitle.textContent=sc.title||'';
+  setFind(fill(sc.finding));setCap(sc.empty&&t>=1&&emptyFor(id)?fill(sc.empty):beatAt(sc,t));if(mode)setLegend(mode);
   if(shownMore!==k){shownMore=k;moreP.textContent=fill(sc.more||'');moreEl.style.display=sc.more?'':'none'}
   setChart(k,mode);panel.style.opacity=a}
 // a gentle swap: the panel dips out and back in around time `at`
@@ -368,12 +384,15 @@ function legendRows(mode){
   if(mode==='network'){const m=maxOf(SP,s=>s.works+s.stuck);return SP.map((sp,k)=>({v:k,label:sp.label,colour:habOf(sp.hab).colour,
     sub:sp.works+sp.stuck?`${sp.works} trip${sp.works===1?'':'s'} work · ${sp.stuck} stuck`:'no trips between homes',
     right:barHTML([[sp.works/m,habOf(sp.hab).colour],[sp.stuck/m,'#ff9f6a']])+`<span class="nb">${sp.works}/${sp.stuck}</span>`}))}
+  if(mode==='overlap'){const n=OB.map(()=>0);for(let i=0;i<MN;i++)if(ovBucket[i]<15)n[ovBucket[i]]++;const all=n.reduce((a,b)=>a+b,0)||1,m=Math.max(...n);
+    return OB.map((b,k)=>({v:k,label:b.label,colour:b.colour,right:barHTML([[n[k]/m,b.colour]])+`<span class="nb">${pct(n[k]/all)}</span>`}))}
+  if(mode==='next')return NEXT.map((n,k)=>({v:k,label:n.label,colour:n.tint,sub:n.note}));
   if(mode==='ges'){const num={homes:tot('core_green')!=null?fmt(tot('core_green'))+' ha':'',links:tot('connection_green')!=null?fmt(tot('connection_green'))+' ha':'',
       todo:tot('connection_missing')!=null?fmt(tot('connection_missing'))+' km':'',context:tot('meadow_arable_birds')!=null?fmt(tot('meadow_arable_birds'))+' ha':''};
     return FAM.map((f,k)=>({v:k,label:f.label,colour:f.colour,sub:f.note,right:`<span class="nb">${num[f.id]||''}</span>`}))}
   return []}
 let legendMode='',lit=null,marked=null;
-const family=m=>m==='kinds'||m==='kindmap'?'kinds':m==='ges'?'ges':(m==='species'||m==='homes'||m==='network')?'species':m?'land':'';
+const family=m=>m==='kinds'||m==='kindmap'?'kinds':m==='ges'?'ges':m==='overlap'?'overlap':m==='next'?'next':(m==='species'||m==='homes'||m==='network')?'species':m?'land':'';
 function setLegend(mode){if(mode===legendMode)return;marked=undefined;if(family(mode)!==family(legendMode))lit=null;legendMode=mode;
   legendEl.innerHTML=(mode==='share'?`<div class="lh"><span></span><span></span><span>Assen</span><span>Around</span></div>`:'')+legendRows(mode).map(r=>
     `<div class="lg" data-v="${r.v}"><b style="background:${r.colour}"></b><span class="nm">${esc(r.label)}${r.sub?`<i>${esc(r.sub)}</i>`:''}</span>${r.right||''}</div>`).join('');
@@ -392,7 +411,7 @@ function easeWeights(dt){for(let v=0;v<16;v++){const goal=lit===null?1:v===lit?1
 // Slide 3: more in Assen or more around it, per class. Slide 9: progress since the
 // last round, and the totals of each family. Other slides carry their bars in the legend.
 let chartKey='';
-function setChart(k,mode){const key=k+'|'+mode;if(key===chartKey)return;chartKey=key;chartEl.innerHTML=chartFor(SC[k].id)}
+function setChart(k,mode){const key=k+'|'+mode+'|'+(SC[k].id==='thanks'?location.href:'');if(key===chartKey)return;chartKey=key;chartEl.innerHTML=chartFor(SC[k].id)}
 function chartFor(id){
   if(id==='how-much'){const rows=STORY.landuse.map(l=>({l,c:luIndex.indexOf(l.id)})).filter(r=>r.c>=0).map(r=>({...r,d:(shareOf.in[r.c]||0)-(shareOf.out[r.c]||0)}));
     const W=300,mid=150,h=14,m=Math.max(...rows.map(r=>Math.abs(r.d)));
@@ -408,6 +427,9 @@ function chartFor(id){
         return `<text x="0" y="${y+10}" style="fill:#eef4f6">${esc(p.label)}</text>
         <rect x="140" y="${y+2}" width="${bw(p.before).toFixed(1)}" height="7" rx="2" fill="rgba(255,255,255,.22)"/><text x="${140+bw(p.before)+4}" y="${y+9}">${fmt(p.before)}${p.unit}</text>
         <rect x="140" y="${y+13}" width="${bw(p.now).toFixed(1)}" height="7" rx="2" fill="#9fe1cb"/><text x="${140+bw(p.now)+4}" y="${y+20}" style="fill:#eef4f6">${fmt(p.now)}${p.unit}</text>`}).join('')+`</svg>`}
+  if(id==='thanks'){const url=STORY.link||location.href.split('#')[0];let qr='';
+    try{if(window.qrcode){const q=qrcode(0,'M');q.addData(url);q.make();qr=`<div class="qr">${q.createSvgTag({cellSize:4,margin:0,scalable:true})}</div>`}}catch(e){}
+    return qr+`<a href="${esc(url)}">${esc(url.replace(/^https?:\/\//,''))}</a>`}
   return ''}
 
 // ---------------------------------------------------------------- the corner inset (slide 4)
@@ -415,14 +437,15 @@ function chartFor(id){
 // Lighting a kind lights it here too.
 const inset=$('inset'),insetLabel=$('insetLabel'),ix=inset.getContext('2d');
 const insetBox=(()=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(let i=0;i<NINS;i++){const x=mTo[i*3],z=mTo[i*3+2];a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,z);d=Math.max(d,z)}return {a,b,c,d}})();
+// 'cloud' (slide 5): the cloud the dots came from, seen flat, while they land on the map
 let insetKey='';
-function drawInset(){const key=lit+'|'+legendMode;if(key===insetKey)return;insetKey=key;
-  const W=inset.width,Hh=inset.height,pad=18,s=Math.min((W-2*pad)/(insetBox.b-insetBox.a),(Hh-2*pad)/(insetBox.d-insetBox.c));
-  const ox=(W-(insetBox.b-insetBox.a)*s)/2,oy=(Hh-(insetBox.d-insetBox.c)*s)/2;ix.clearRect(0,0,W,Hh);
-  const useLit=family(legendMode)==='kinds'&&lit!==null;
-  for(let i=0;i<NINS;i++){const k=kindOf[i];const on=!useLit||k===lit;ix.fillStyle=on?kinds[k].colour:'#1c2a35';
-    ix.fillRect(ox+(mTo[i*3]-insetBox.a)*s,oy+(mTo[i*3+2]-insetBox.c)*s,Math.max(1,s*1.05),Math.max(1,s*1.05))}}
-function showInset(a){inset.style.opacity=a;insetLabel.style.opacity=a;if(a>0)drawInset()}
+function drawInset(what){const key=what+'|'+lit+'|'+legendMode;if(key===insetKey)return;insetKey=key;
+  const W=inset.width,Hh=inset.height;ix.clearRect(0,0,W,Hh);
+  const useLit=family(legendMode)==='kinds'&&lit!==null,s=Math.min(W,Hh)/250;
+  for(let i=0;i<MN;i+=2){const k=kindOf[i];const on=!useLit||k===lit;ix.fillStyle=on?kinds[k].colour:'#1c2a35';
+    ix.fillRect(W/2+LS.pos[i*3]*s,Hh/2-LS.pos[i*3+1]*s,2,2)}
+  insetLabel.textContent='The cloud they came from'}
+function showInset(a,what){inset.style.opacity=a;insetLabel.style.opacity=a;if(a>0)drawInset(what)}
 
 // ---------------------------------------------------------------- the camera
 // Each scene says where the camera goes; it always starts from where the camera
@@ -432,9 +455,18 @@ const camPos=new THREE.Vector3();
 function cameraAt(t){const k=span(t,4,24);const a=0.05*t+Math.PI*2*ease(k);const dist=470;
   camPos.set(Math.sin(a)*dist,Math.sin(Math.PI*k)*70+Math.sin(t*.12)*12,Math.cos(a)*dist);camera.position.copy(camPos);look.set(0,0,0);camera.lookAt(look);camera.updateMatrixWorld()}
 function place(k){camera.position.lerpVectors(hand.pos,P,k);look.lerpVectors(hand.look,L,k);camera.lookAt(look);camera.updateMatrixWorld()}
-// the scene sits beside the panel (or above the bottom sheet): shift the picture by half the panel's size
+// the scene sits beside the panel on the right (or above the bottom sheet): shift the picture by half the panel's size
 function shift(a){const side=!sheet.matches,size_=side?panel.offsetWidth+28:panel.offsetHeight,s=Math.round(a*size_/2);const key=s*(side?1:-1);if(key===shiftNow)return;shiftNow=key;
-  if(s)camera.setViewOffset(innerWidth,innerHeight,side?-s:0,side?0:s,innerWidth,innerHeight);else camera.clearViewOffset();camera.updateProjectionMatrix()}
+  if(s)camera.setViewOffset(innerWidth,innerHeight,side?s:0,side?0:s,innerWidth,innerHeight);else camera.clearViewOffset();camera.updateProjectionMatrix()}
+// north is -z on the map; project north and east from the map's centre to see how they lie on screen
+const compassEl=$('compass'),needle=$('needle'),scaleBar=compassEl.querySelector('#scale i'),scaleTxt=compassEl.querySelector('#scale span');
+const pScr=(x,z)=>{v.set(x,GROUND,z).project(camera);return [(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]};
+let compassKey='';
+function compass(a){compassEl.style.opacity=a;if(!(a>0))return;const p0=pScr(0,0),pn=pScr(0,-25),pe=pScr(25,0);
+  const ang=Math.atan2(pn[0]-p0[0],-(pn[1]-p0[1]))*180/Math.PI;let km=1,px=Math.hypot(pe[0]-p0[0],pe[1]-p0[1]);
+  if(px<40){km=2;px*=2}else if(px>150){km=.5;px/=2}
+  const key=Math.round(ang)+'|'+Math.round(px);if(key===compassKey)return;compassKey=key;
+  needle.setAttribute('transform',`rotate(${ang.toFixed(1)})`);scaleBar.style.width=px.toFixed(0)+'px';scaleTxt.textContent=km===.5?'500 m':km+' km'}
 function fog(near,far){scene.fog.near=near;scene.fog.far=far}
 function groundCamera(t,k){const a=Math.sin(t*.05)*.22;P.set(Math.sin(a)*530,GROUND+440,Math.cos(a)*530);L.set(0,GROUND,0);place(k);shift(1)}
 
@@ -450,13 +482,13 @@ const lerp3=(A,B,o,q)=>{map.p[o]=A[o]+(B[o]-A[o])*q;map.p[o+1]=A[o+1]+(B[o+1]-A[
 // what belongs to slide 1 only: shown with opacity a
 function slide1(a){planet.o.visible=a>0;far.forEach(f=>f.o.visible=a>0);qEl.style.opacity=a;core.visible=halo.visible=a>0}
 // what belongs to slides 7 to 9 only: hidden on the slides before
-function noSpecies(){showHomes(null,0);hideNetwork();showGesMarks(0)}
+function noSpecies(){showHomes(0);hideNetwork();showGesMarks(0);showNext(0);showLayers(0);sweepLine.visible=false}
 
 // ================================================================ scene 1: the question pulls
 function render1(t){
-  noSpecies();showInset(0);
-  cameraAt(t);shift(0);fog(500,1150);slide1(1);showMap(false,0);setOutline(0);setRings(()=>0);
-  legendMode='';hud(0,t,null,span(t,4.4,5.4));pq.style.opacity=span(t,23,26);
+  noSpecies();showInset(0);compass(0);
+  cameraAt(t);shift(sheet.matches?1:0);fog(500,1150);slide1(1);showMap(false,0);setOutline(0);setRings(()=>0);
+  legendMode='';hud('question-pulls',t,null,span(t,4.4,5.4));pq.style.opacity=span(t,23,26);
   // the question sits in the data, then collapses into one point
   const qIn=span(t,.3,1.8),col_=ease(span(t,3,5.4));
   letters.forEach((s,i)=>{if(col_===0){s.style.transform='';s.style.opacity=qIn;return}
@@ -487,7 +519,7 @@ function drift(t){if(Math.abs(t-lastDrift)<.03)return;lastDrift=t;const d=t*.06;
 // right above its own place; then it rains straight down: Assen first, from the
 // middle out, then the land around it, zone by zone, each zone quieter.
 function render2(t){
-  noSpecies();showInset(0);pq.style.opacity=1;
+  noSpecies();showInset(0);pq.style.opacity=1;compass(span(t,6,8));
   const out=1-span(t,0,1.2);slide1(out);planet.o.visible=t<1.6;planet.m.opacity=1-span(t,.3,1.4);far.forEach(f=>{f.o.visible=t<3;f.m.opacity=1-span(t,0,2.5)});
   core.material.opacity=.3*out;halo.material.opacity=0;field.m.opacity=1-.45*span(t,0,4);
   fog(500+300*span(t,0,8),1150+600*span(t,0,8));
@@ -502,7 +534,7 @@ function render2(t){
   setOutline(.85*span(t,6.5,8.5));
   setRings(k=>groundRings(k)*ease(span(t,ZT(k+1),ZT(k+1)+1.6)));
   // the panel: the list of datasets goes, the legend comes once Assen is raining down
-  if(t<5.5){hud(0,99,null,1-span(t,4,5.4))}else hud(1,t,'land',span(t,5.5,7));
+  if(t<5.5){hud('question-pulls',99,null,1-span(t,4,5.4))}else hud('assen-appears',t,'land',span(t,5.5,7));
 }
 
 // ================================================================ scene 3: how much
@@ -515,47 +547,57 @@ function render3(t){
   showMap(true,1);
   drawDots((i,o)=>{const q=ease(span(t,rDelay[i],rDelay[i]+3.2));lerp3(mTo,rTo,o,q);map.p[o+1]+=Math.sin(Math.PI*q)*lift[i]},
     cLand,cRing,i=>span(t,rDelay[i]+.4,rDelay[i]+2.8),'land');
-  setOutline(.85-.55*span(t,1,4));setRings(k=>groundRings(k)*(1-span(t,0,2)));
-  hud(2,t,t<2?'land':'share',dip(t,2));
+  setOutline(.85*(1-span(t,.5,2.5)));setRings(k=>groundRings(k)*(1-span(t,0,2)));compass(1-span(t,0,1.5));
+  hud('how-much',t,t<2?'land':'share',dip(t,2));
 }
 
 // ================================================================ scene 4: what kind
 // The rings tear loose and become a cloud: every dot moves next to the dots
 // whose surroundings look like its own, and takes the colour of its kind.
 function render4(t){
-  noSpecies();
+  noSpecies();compass(0);
   slide1(0);field.m.opacity=.55;fog(800,1750);
   const a=t*.05;P.set(BLOB.x+Math.sin(a)*500,BLOB.y+120,BLOB.z+Math.cos(a)*500);L.copy(BLOB);place(ease(span(t,0,6)));shift(1);
   showMap(true,1);const up=ease(span(t,0,1.6))*18;
   drawDots((i,o)=>{const q=ease(span(t,bDelay[i],bDelay[i]+3.6));map.p[o]=rTo[o]+(bTo[o]-rTo[o])*q;map.p[o+1]=rTo[o+1]+up+(bTo[o+1]-rTo[o+1]-up)*q+Math.sin(Math.PI*q)*30;map.p[o+2]=rTo[o+2]+(bTo[o+2]-rTo[o+2])*q},
     cRing,cBlob,i=>span(t,bDelay[i]+1.5,bDelay[i]+3.6),t<3.5?'land':'kinds');
   setOutline(.3*(1-span(t,0,3)));setRings(()=>0);
-  hud(3,t,t<3.5?'share':'kinds',dip(t,3.5));
-  showInset(t<3.5?0:ease(span(t,4,6)));
+  hud('what-kind',t,t<3.5?'share':'kinds',dip(t,3.5));
+  showInset(0);
 }
 
 // ================================================================ scene 5: kinds on the map
 // The cloud lets go and every dot flies home: the same map, now showing kinds of landscape.
 function render5(t){
-  noSpecies();showInset(0);
+  noSpecies();showInset(0);compass(span(t,5,7));
   slide1(0);field.m.opacity=.55;fog(800,1750);
   groundCamera(t,ease(span(t,.5,7)));
   showMap(true,1);
   drawDots((i,o)=>{const q=ease(span(t,hDelay[i],hDelay[i]+3.6));map.p[o]=bTo[o]+(mTo[o]-bTo[o])*q;map.p[o+1]=bTo[o+1]+(mTo[o+1]-bTo[o+1])*q*q;map.p[o+2]=bTo[o+2]+(mTo[o+2]-bTo[o+2])*q},
     cBlob,cKind,i=>span(t,hDelay[i]+1,hDelay[i]+3.6),'kinds');
   setOutline(.85*span(t,6,8));setRings(k=>groundRings(k)*ease(span(t,6+k*.4,7.5+k*.4)));    // map on the ground: rings with it
-  hud(4,t,'kindmap',1);
+  hud('kinds-on-map',t,'kindmap',1);
 }
 
 // ================================================================ scenes 6 to 8: species
-// All flat on the map, one outline, the map in plain grey: only one species' colour is data.
-//   6 needs:   the land that fits one species lights up.
-//   7 homes:   land that fits but is no home drains away; each home gathers into
-//              one circle, sized by its area.
-//   8 network: lines between the homes. Light moves along trips that work;
-//              a trip that gets stuck is broken, with a warm point where it fails.
+// All flat on the map, one outline. The map goes grey, but keeps a hint of the town
+// (water faintly blue, buildings and roads a shade lighter), so the homes and the
+// stuck trips can be read against the place itself.
+//   6 needs:   the lights go out as a wave from the edges in; then the land that fits
+//              one species comes back on, as a wave out from its homes.
+//   7 homes:   land that fits but is no home drains away; each home gathers into a circle.
+//   8 network: trips grow out from the homes. Light moves along trips that work;
+//              a trip that gets stuck is dashed, with a warm point where it fails.
+// Changing species: a soft line sweeps across the map; behind it, the new species.
 const GREY=[.15,.17,.19];
 const outQuiet=i=>insideOf[i]?1.1:ZB[Math.min(zone[i],ZB.length-1)]*.7;   // land around Assen stays quieter
+const cBase=new Float32Array(MN*3);
+{const W_=luIndex.indexOf('water'),B_=luIndex.indexOf('built'),R_=luIndex.indexOf('road');
+  for(let i=0;i<MN;i++){const z=outQuiet(i),c=cls[i],g=c===W_?[.1,.19,.29]:c===R_?[.26,.28,.31]:c===B_?[.21,.22,.25]:GREY;cBase.set([g[0]*z,g[1]*z,g[2]*z],i*3)}}
+const dCentre=Float32Array.from({length:MN},(_,i)=>Math.hypot(mTo[i*3],mTo[i*3+2])),dMax=Math.max(...dCentre);
+const outT=Float32Array.from(dCentre,d=>.3+(1-d/dMax)*2);   // slide 6: when each dot's light goes out (edges first)
+let clock=0;                                                  // seconds since the page opened (for sweeps and pulses)
+
 const homeCache={};
 function circlePoints(r,n=64){const p=[];for(let j=0;j<n;j++){const a=j/n*TAU;p.push(new THREE.Vector3(Math.cos(a)*r,0,Math.sin(a)*r))}return p}
 function buildHomes(sp){const hs=HOMES[sp.id]||[],col_=habOf(sp.hab).colour,g=new THREE.Group();g.visible=false;scene.add(g);
@@ -563,86 +605,107 @@ function buildHomes(sp){const hs=HOMES[sp.id]||[],col_=habOf(sp.hab).colour,g=ne
     const disc=new THREE.Mesh(new THREE.CircleGeometry(r,48),new THREE.MeshBasicMaterial({color:col_,transparent:true,opacity:0,depthWrite:false}));
     disc.rotation.x=-Math.PI/2;disc.position.set(mx(x),GROUND+.8,mz(y));
     const edge=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(circlePoints(r)),new THREE.LineBasicMaterial({color:col_,transparent:true,opacity:0}));
-    edge.position.set(mx(x),GROUND+.9,mz(y));g.add(disc,edge);return {x:mx(x),z:mz(y),r,isCore,pid,disc,edge}});
-  // each home dot gathers toward the nearest home of this species
-  const r=RATE[sp.hab],near=new Int16Array(MN).fill(-1);
-  if(list.length)for(let i=0;i<MN;i++){if(!r[i]||!((homeCore[i]|homeStep[i])&sp.bit))continue;let best=-1,bd=1e9;
-    for(let k=0;k<list.length;k++){const dx=list[k].x-mTo[i*3],dz=list[k].z-mTo[i*3+2],d=dx*dx+dz*dz;if(d<bd){bd=d;best=k}}near[i]=best}
-  return {g,list,near,byPid:new Map(list.map((h,k)=>[h.pid,h]))}}
+    edge.position.set(mx(x),GROUND+.9,mz(y));g.add(disc,edge);return {x:mx(x),z:mz(y),r,isCore,pid,disc,edge,big:r>=35}});
+  // each home dot gathers toward the nearest home; every dot knows how far the nearest home is
+  const r=RATE[sp.hab],near=new Int16Array(MN).fill(-1),dist=new Float32Array(MN).fill(400);
+  if(list.length)for(let i=0;i<MN;i++){let best=-1,bd=1e12;
+    for(let k=0;k<list.length;k++){const dx=list[k].x-mTo[i*3],dz=list[k].z-mTo[i*3+2],d=dx*dx+dz*dz;if(d<bd){bd=d;best=k}}
+    dist[i]=Math.sqrt(bd);if(r[i]&&((homeCore[i]|homeStep[i])&sp.bit))near[i]=best}
+  return {g,list,near,dist,byPid:new Map(list.map((h,k)=>[h.pid,h]))}}
 const homesOf=sp=>homeCache[sp.id]||(homeCache[sp.id]=buildHomes(sp));
-let homesShown=null;
-// show the homes of one species: a = how far they have appeared (0..1)
-function showHomes(sp,a){const H_=sp?homesOf(sp):null;
-  if(homesShown&&homesShown!==H_)homesShown.g.visible=false;homesShown=H_;if(!H_)return;
-  H_.g.visible=a>0;const sc=.35+.65*ease(a);
-  H_.list.forEach(h=>{h.disc.material.opacity=.32*a*(h.isCore?1:.75);h.edge.material.opacity=.85*a;h.disc.scale.set(sc,sc,1);h.edge.scale.set(sc,1,sc)})}
+
+// ---- changing species: a sweep line from west to east; behind it, the new species
+const SWEEP=1.6,sweep={from:-1,to:-1,t0:-99};
+function setFocus(f,instant){curFocus=f;if(f===sweep.to)return;
+  if(instant||sweep.to<0){sweep.from=sweep.to=f;sweep.t0=-99}else{sweep.from=sweep.to;sweep.to=f;sweep.t0=clock}}
+const sweepQ=()=>clamp((clock-sweep.t0)/SWEEP);
+const sweepX=()=>sweepQ()>=1?1e9:-430+ease(sweepQ())*860;
+const sweepLine=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,GROUND+1.6,-420),new THREE.Vector3(0,GROUND+1.6,420)]),
+  new THREE.LineBasicMaterial({color:'#ffffff',transparent:true,opacity:0,depthWrite:false}));sweepLine.visible=false;scene.add(sweepLine);
+function drawSweep(){const q=sweepQ();sweepLine.visible=q<1;if(q>=1)return;sweepLine.position.x=sweepX();
+  sweepLine.material.color.setRGB(...habCol[SP[sweep.to].hab]);sweepLine.material.opacity=.55*Math.sin(Math.PI*q)}
+const spA=()=>SP[sweep.from<0?curFocus:sweep.from],spB=()=>SP[sweep.to<0?curFocus:sweep.to];
+
+// show the homes: a = how far they have appeared (0..1); during a sweep, old homes east of the line, new homes west
+function showHomes(a){for(const id in homeCache)homeCache[id].g.visible=false;if(!(a>0))return;
+  const A=spA(),B=spB(),sx=sweepX(),sc=.35+.65*ease(a);
+  (A===B?[[B,()=>true]]:[[A,h=>h.x>=sx],[B,h=>h.x<sx]]).forEach(([sp,on])=>{const H_=homesOf(sp);H_.g.visible=true;
+    H_.list.forEach(h=>{const v=on(h)?a:0;h.disc.material.opacity=.32*v*(h.isCore?1:.75)*(h.big?.2:1);h.edge.material.opacity=.85*v;h.disc.scale.set(sc,sc,1);h.edge.scale.set(sc,1,sc)})})}
 
 // One pass over all dots for the species in focus.
-//   intro: 0..1 from the kinds map to the grey map
+//   intro(i): 0..1 from the kinds map to the grey map, per dot
+//   reveal(i): 0..1 how far the species' light has come back on, per dot
 //   drain: 0..1 land that fits but is no home fades back
 //   gather: 0..1 home dots breathe in toward their home and go back to grey
-function speciesPass(intro,drain,gather){const sp=SP[curFocus],r=RATE[sp.hab],hc=habCol[sp.hab],k=Math.min(1,frameDt*2.5),H_=homesOf(sp);
-  const pull=.7*Math.sin(Math.PI*gather),settle=ease(gather);
-  for(let i=0;i<MN;i++){const o=i*3,f=r[i]===2?1:r[i]===1?.55:0,home=H_.near[i];
+function speciesPass(o){const A=spA(),B=spB(),sx=sweepX(),k=Math.min(1,frameDt*2.5);
+  const mk=sp=>({r:RATE[sp.hab],hc:habCol[sp.hab],H:homesOf(sp)}),SA=mk(A),SB=A===B?SA:mk(B);
+  const gather=o.gather||0,drain=o.drain||0,pull=.7*Math.sin(Math.PI*gather),settle=ease(gather);
+  for(let i=0;i<MN;i++){const p=i*3,s=mTo[p]<sx?SB:SA,f=s.r[i]===2?1:s.r[i]===1?.55:0,home=s.H.near[i];
     const goal=home>=0?f*(1-settle):f*(1-drain);lev[i]+=(goal-lev[i])*k;
-    const z=outQuiet(i),g0=GREY[0]*z,g1=GREY[1]*z,g2=GREY[2]*z,b=(.6+.8*lev[i])*z,l=lev[i]*intro;
-    let c0=cKind[o]+(g0-cKind[o])*intro,c1=cKind[o+1]+(g1-cKind[o+1])*intro,c2=cKind[o+2]+(g2-cKind[o+2])*intro;
-    map.c[o]=c0+(hc[0]*b-c0)*l;map.c[o+1]=c1+(hc[1]*b-c1)*l;map.c[o+2]=c2+(hc[2]*b-c2)*l;
-    if(home>=0&&pull>0){const h=H_.list[home];map.p[o]=mTo[o]+(h.x-mTo[o])*pull;map.p[o+2]=mTo[o+2]+(h.z-mTo[o+2])*pull}else{map.p[o]=mTo[o];map.p[o+2]=mTo[o+2]}
-    map.p[o+1]=GROUND}
-  map.g.attributes.position.needsUpdate=true;map.g.attributes.color.needsUpdate=true}
-function speciesScene(){slide1(0);field.m.opacity=.55;fog(800,1750);showMap(true,1);setOutline(.85);setRings(groundRings);showInset(0);showGesMarks(0)}
+    const intro=o.intro?o.intro(i):1,rv=o.reveal?o.reveal(i):1,z=outQuiet(i),b=(.6+.8*lev[i])*z,l=lev[i]*intro*rv;
+    const c0=cKind[p]+(cBase[p]-cKind[p])*intro,c1=cKind[p+1]+(cBase[p+1]-cKind[p+1])*intro,c2=cKind[p+2]+(cBase[p+2]-cKind[p+2])*intro;
+    map.c[p]=c0+(s.hc[0]*b-c0)*l;map.c[p+1]=c1+(s.hc[1]*b-c1)*l;map.c[p+2]=c2+(s.hc[2]*b-c2)*l;
+    if(home>=0&&pull>0){const h=s.H.list[home];map.p[p]=mTo[p]+(h.x-mTo[p])*pull;map.p[p+2]=mTo[p+2]+(h.z-mTo[p+2])*pull}else{map.p[p]=mTo[p];map.p[p+2]=mTo[p+2]}
+    map.p[p+1]=GROUND}
+  map.g.attributes.position.needsUpdate=true;map.g.attributes.color.needsUpdate=true;drawSweep()}
+function speciesScene(){slide1(0);field.m.opacity=.55;fog(800,1750);showMap(true,1);setOutline(.85);setRings(groundRings);showInset(0);showGesMarks(0);showNext(0);showLayers(0);compass(1)}
 
 function render6(t){
   speciesScene();groundCamera(t,ease(span(t,0,3)));hideNetwork();
-  hud(5,t,'species',1);curFocus=focusAt(t,2);markFocus(curFocus);showHomes(null,0);
-  speciesPass(ease(span(t,.5,2.5)),0,0);
+  hud('needs',t,'species',1);setFocus(focusAt(t,2.6),t<.06);markFocus(curFocus);showHomes(0);
+  const H_=homesOf(spB());
+  speciesPass({intro:i=>ease(span(t,outT[i],outT[i]+.7)),reveal:i=>{const r0=2.6+Math.min(1.8,H_.dist[i]/150);return ease(span(t,r0,r0+.6))}});
 }
 function render7(t){
   speciesScene();groundCamera(t+9,ease(span(t,0,2)));hideNetwork();
-  hud(6,t,'homes',1);curFocus=holdFocus();markFocus(curFocus);
-  speciesPass(1,ease(span(t,.5,2.5)),span(t,3,6.5));
-  showHomes(SP[curFocus],span(t,4,6.5));
+  hud('homes',t,'homes',1);setFocus(holdFocus());markFocus(curFocus);
+  speciesPass({drain:ease(span(t,.5,2.5)),gather:span(t,3,6.5)});
+  showHomes(span(t,4,6.5));
 }
 
 // ---------------------------------------------------------------- the network of one species
-// Each trip is a straight line from home to home. Works: light travels along it.
-// Stuck: a dashed warm line; the light starts, slows and goes out at the bottleneck.
+// Each trip is a straight line from home to home, growing out from its home when the
+// network appears. Works: light travels along it. Stuck: a dashed warm line; the light
+// starts, slows and goes out at the bottleneck, which glows when the line reaches it.
 const netCache={},STUCK=hex('#ff9f6a'),NY=GROUND+1.4;
 function buildNet(sp){const H_=homesOf(sp);
   const links=(NET[sp.id]||[]).map(([a,b,state,st])=>{const A=H_.byPid.get(a),B=H_.byPid.get(b);if(!A||!B)return null;
     let s=1;if(state!=='linked'){s=.5;if(st){const px=mx(st[0])-A.x,pz=mz(st[1])-A.z,vx=B.x-A.x,vz=B.z-A.z;s=clamp((px*vx+pz*vz)/(vx*vx+vz*vz||1),.12,.88)}}
     return {A,B,ok:state==='linked',s,seed:rnd()}}).filter(Boolean);
-  const okP=[],noP=[];links.forEach(l=>(l.ok?okP:noP).push(l.A.x,NY,l.A.z,l.B.x,NY,l.B.z));
-  const mk=(arr,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));const o=new THREE.LineSegments(g,mat);if(mat.isLineDashedMaterial)o.computeLineDistances();o.visible=false;scene.add(o);return o};
+  const okL=links.filter(l=>l.ok),noL=links.filter(l=>!l.ok);
+  const mk=(n,mat)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(Math.max(1,n)*6),3));const o=new THREE.LineSegments(g,mat);o.visible=false;scene.add(o);return o};
   const hc=habCol[sp.hab];
-  const ok=mk(okP,new THREE.LineBasicMaterial({color:new THREE.Color(...hc),transparent:true,opacity:0,depthWrite:false}));
-  const no=mk(noP,new THREE.LineDashedMaterial({color:'#ff9f6a',dashSize:2,gapSize:3,transparent:true,opacity:0,depthWrite:false}));
+  const ok=mk(okL.length,new THREE.LineBasicMaterial({color:new THREE.Color(...hc),transparent:true,opacity:0,depthWrite:false}));
+  const no=mk(noL.length,new THREE.LineDashedMaterial({color:'#ff9f6a',dashSize:2,gapSize:3,transparent:true,opacity:0,depthWrite:false}));
   const P_=[];links.forEach((l,k)=>{for(let j=0;j<(l.ok?2:1);j++)P_.push([k,j/2])});
   const pulses=pointsObject(Math.max(1,P_.length),6,0);pulses.o.visible=false;
-  const stuckList=links.filter(l=>!l.ok),stuck=pointsObject(Math.max(1,stuckList.length),10,0);stuck.o.visible=false;
-  stuckList.forEach((l,k)=>{stuck.p.set([l.A.x+(l.B.x-l.A.x)*l.s,NY+.2,l.A.z+(l.B.z-l.A.z)*l.s],k*3);stuck.c.set(STUCK,k*3)});
-  stuck.g.attributes.position.needsUpdate=true;stuck.g.attributes.color.needsUpdate=true;
-  return {links,ok,no,pulses,P:P_,stuck,hc}}
+  const stuck=pointsObject(Math.max(1,noL.length),10,0);stuck.o.visible=false;
+  noL.forEach((l,k)=>stuck.p.set([l.A.x+(l.B.x-l.A.x)*l.s,NY+.2,l.A.z+(l.B.z-l.A.z)*l.s],k*3));stuck.g.attributes.position.needsUpdate=true;
+  return {links,okL,noL,ok,no,pulses,P:P_,stuck,hc,t0:0}}
 let netShown=null;
 function hideNetwork(){if(!netShown)return;[netShown.ok,netShown.no,netShown.pulses.o,netShown.stuck.o].forEach(o=>o.visible=false);netShown=null}
-function drawNetwork(t,a){const sp=SP[curFocus];const N=netCache[sp.id]||(netCache[sp.id]=buildNet(sp));
-  if(netShown!==N){hideNetwork();netShown=N;[N.ok,N.no,N.pulses.o,N.stuck.o].forEach(o=>o.visible=true)}
-  N.ok.material.opacity=.7*a;N.no.material.opacity=.35*a;N.pulses.m.opacity=a;N.stuck.m.opacity=a;N.stuck.m.size=9+2.5*Math.sin(t*3);
-  N.P.forEach(([k,ph],j)=>{const l=N.links[k],trip=2.4+l.seed*1.4;let s=(t/trip+ph+l.seed)%1,fade=1;
-    if(!l.ok){s=s*l.s;fade=1-Math.pow(s/l.s,6)}                 // a stuck trip slows into the bottleneck and goes out
+// a: opacity; grown: true to show the network fully grown (when it is leaving)
+function drawNetwork(a,grown){const sp=SP[curFocus];const N=netCache[sp.id]||(netCache[sp.id]=buildNet(sp));
+  if(netShown!==N){hideNetwork();netShown=N;N.t0=clock;[N.ok,N.no,N.pulses.o,N.stuck.o].forEach(o=>o.visible=true)}
+  const gt=grown?99:clock-N.t0,grow=l=>ease(span(gt,.2+l.seed*1.2,1.2+l.seed*1.2));
+  const put=(obj,list)=>{const pa=obj.geometry.attributes.position.array;list.forEach((l,k)=>{const g=grow(l);
+    pa.set([l.A.x,NY,l.A.z,l.A.x+(l.B.x-l.A.x)*g,NY,l.A.z+(l.B.z-l.A.z)*g],k*6)});obj.geometry.attributes.position.needsUpdate=true;obj.geometry.computeBoundingSphere()};
+  put(N.ok,N.okL);put(N.no,N.noL);N.no.computeLineDistances();
+  N.ok.material.opacity=.7*a;N.no.material.opacity=.35*a;N.pulses.m.opacity=a;N.stuck.m.opacity=a;N.stuck.m.size=9+2.5*Math.sin(clock*3);
+  N.noL.forEach((l,k)=>N.stuck.c.set(grow(l)>=l.s?STUCK:[0,0,0],k*3));N.stuck.g.attributes.color.needsUpdate=true;
+  N.P.forEach(([k,ph],j)=>{const l=N.links[k],trip=2.4+l.seed*1.4;let s=(clock/trip+ph+l.seed)%1,fade=grow(l)>=1?1:0;
+    if(!l.ok){s=s*l.s;fade*=1-Math.pow(s/l.s,6)}                 // a stuck trip slows into the bottleneck and goes out
     N.pulses.p.set([l.A.x+(l.B.x-l.A.x)*s,NY+.4,l.A.z+(l.B.z-l.A.z)*s],j*3);const b=1.35*fade;N.pulses.c.set([N.hc[0]*b,N.hc[1]*b,N.hc[2]*b],j*3)});
   N.pulses.g.attributes.position.needsUpdate=true;N.pulses.g.attributes.color.needsUpdate=true}
 function render8(t){
   speciesScene();groundCamera(t+17,ease(span(t,0,2)));
-  hud(7,t,'network',1);curFocus=holdFocus();markFocus(curFocus);
-  speciesPass(1,1,1);showHomes(SP[curFocus],1);drawNetwork(t,ease(span(t,.5,3)));
+  hud('network',t,'network',1);setFocus(holdFocus());markFocus(curFocus);
+  speciesPass({drain:1,gather:1});showHomes(1);drawNetwork(ease(span(t,.2,1)),false);
 }
 
-// ================================================================ scene 9: the answer
-// The homes and trips of one species fade; the map takes the GES map's colours in
-// three beats: homes, then links, then what is still to do. When the last beat
-// comes, homes and links step back so the problems stand out.
+// ================================================================ the answer
+// The map takes the GES map's colours in three beats: homes, then links, then what is
+// still to do. When the last beat comes, homes and links step back so the problems stand out.
 const gesLines=GES.map((g,k)=>{const ls=(GD.lines||{})[g.id]||[];if(!ls.length)return null;const arr=[];
   ls.forEach(l=>{for(let j=0;j+3<l.length;j+=2)arr.push(mx(l[j]),GROUND+.6,mz(l[j+1]),mx(l[j+2]),GROUND+.6,mz(l[j+3]))});
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));
@@ -659,30 +722,152 @@ function famLevel(f,t){if(f<0)return 0;const id=FAM[f].id,m=ease(span(t,famStart
 function showGesMarks(a){gesT=a>0?gesT:-1;GES.forEach((g,k)=>{const lv=a>0?famLevel(gesFam[k],gesT)*a:0;
   if(gesLines[k]){gesLines[k].visible=lv>0;gesLines[k].material.opacity=(g.id==='connection_missing'?.6:g.family==='links'?.38:.85)*Math.min(1,lv)}
   if(gesPts[k]){gesPts[k].o.visible=lv>0;gesPts[k].m.opacity=Math.min(1,lv)}})}
+// the GES map at time t of the answer; dim: 1 full, lower to let it step back
+function paintGes(t,dim=1){
+  for(let i=0;i<MN;i++){const o=i*3,it=dotItem[i],lv=it===255?0:famLevel(gesFam[it],t);
+    if(lv>0){const c=gesCol[it],b=(insideOf[i]?1:.5)*outQuiet(i)*Math.min(1.25,lv);
+      map.c[o]+=(c[0]*b-map.c[o])*Math.min(1,lv);map.c[o+1]+=(c[1]*b-map.c[o+1])*Math.min(1,lv);map.c[o+2]+=(c[2]*b-map.c[o+2])*Math.min(1,lv)}
+    if(dim<1){map.c[o]*=dim;map.c[o+1]*=dim;map.c[o+2]*=dim}}
+  map.g.attributes.color.needsUpdate=true;gesT=t;showGesMarks(dim)}
+const fromCloud=S('overlap')>=0&&S('overlap')===S('answer')-1;   // does the answer start from the overlap cloud?
 function render9(t){
-  slide1(0);field.m.opacity=.55;fog(800,1750);showMap(true,1);setOutline(.85);setRings(groundRings);showInset(0);
-  P.set(0,GROUND+600,330);L.set(0,GROUND,0);place(ease(span(t,0,4)));shift(1);
-  curFocus=holdFocus();
-  // the species fades: its circles and trips go, its dots are already grey
-  const fade=1-span(t,0,1.5);showHomes(SP[curFocus],fade);if(fade>0)drawNetwork(t,fade);else hideNetwork();
-  hud(8,t,t<1.5?'network':'ges',dip(t,1.5));
-  speciesPass(1,1,1);
-  // the GES colours, family by family, on top of the grey map
-  for(let i=0;i<MN;i++){const it=dotItem[i];if(it===255)continue;const o=i*3,lv=famLevel(gesFam[it],t);if(lv<=0)continue;
-    const c=gesCol[it],b=(insideOf[i]?1:.5)*outQuiet(i)*Math.min(1.25,lv);
-    map.c[o]+=(c[0]*b-map.c[o])*Math.min(1,lv);map.c[o+1]+=(c[1]*b-map.c[o+1])*Math.min(1,lv);map.c[o+2]+=(c[2]*b-map.c[o+2])*Math.min(1,lv)}
+  slide1(0);field.m.opacity=.55;fog(800,1750);showMap(true,1);setOutline(.85*(fromCloud?span(t,1,3):1));setRings(k=>groundRings(k)*(fromCloud?span(t,1,3):1));showInset(0);showNext(0);showLayers(0);
+  compass(fromCloud?span(t,2,4):1);
+  P.set(0,GROUND+600,330);L.set(0,GROUND,0);place(ease(span(t,0,fromCloud?5:4)));shift(1);
+  setFocus(holdFocus());
+  if(fromCloud){showHomes(0);hideNetwork()}
+  else{const fade=1-span(t,0,1.5);showHomes(fade);if(fade>0)drawNetwork(fade,true);else hideNetwork()}   // the species fades
+  hud('answer',t,t<1.5?(fromCloud?'overlap':'network'):'ges',dip(t,1.5));
+  speciesPass({drain:1,gather:1});
+  // from the cloud: every dot comes down to its place, from its overlap colour to the grey map
+  if(fromCloud)for(const i of OV.use){const o=i*3,q=ease(span(t,aDelay[i],aDelay[i]+2.4));
+    map.p[o]=oTo[o]+(mTo[o]-oTo[o])*q;map.p[o+1]=oTo[o+1]+(mTo[o+1]-oTo[o+1])*q*q;map.p[o+2]=oTo[o+2]+(mTo[o+2]-oTo[o+2])*q;
+    map.c[o]=oCol[o]+(map.c[o]-oCol[o])*q;map.c[o+1]=oCol[o+1]+(map.c[o+1]-oCol[o+1])*q;map.c[o+2]=oCol[o+2]+(map.c[o+2]-oCol[o+2])*q}
+  map.g.attributes.position.needsUpdate=true;
+  paintGes(t);
+}
+
+// ================================================================ all species together (overlap)
+// It starts from the species slide 8 ended on. Then the other species' homes drop onto
+// the map one by one, each as a thin layer in its own colour. Where homes overlap the
+// land glows brighter, so the count builds up in front of you. Then the land rises into
+// a cloud where land serving the same species gathers; the answer brings it back down.
+const OB=STORY.overlap||[];
+const ovCount=Uint8Array.from(OV.count,c=>parseInt(c,16)),ovBucket=new Uint8Array(MN).fill(15);
+const oTo=new Float32Array(MN*3),oCol=new Float32Array(MN*3),oDelay=new Float32Array(MN),aDelay=new Float32Array(MN);
+// colour by how many species a dot is home to: a smooth ramp through the groups' colours
+const rampStops=OB.map(b=>[b.from,hex(b.colour)]),ramp=c=>{let k=0;while(k<rampStops.length-1&&c>=rampStops[k+1][0])k++;
+  if(k>=rampStops.length-1)return rampStops[k][1];const [a,ca]=rampStops[k],[b,cb]=rampStops[k+1],f=(c-a)/(b-a);return [ca[0]+(cb[0]-ca[0])*f,ca[1]+(cb[1]-ca[1])*f,ca[2]+(cb[2]-ca[2])*f]};
+OV.use.forEach((i,j)=>{const b=OB.findIndex(x=>ovCount[i]>=x.from&&ovCount[i]<=x.to);ovBucket[i]=b<0?15:b;const o=i*3;
+  oTo.set([BLOB.x+OV.pos[j*3]*BS,BLOB.y+OV.pos[j*3+1]*BS,BLOB.z+OV.pos[j*3+2]*BS],o);
+  const c=ramp(ovCount[i]),k=insideOf[i]?1.1:.75;oCol.set([c[0]*k,c[1]*k,c[2]*k],o);
+  oDelay[i]=9.6+Math.max(0,b)*.45+rnd()*1.2;aDelay[i]=.2+rnd()*2})
+// for each species: which dots are part of its homes (on land that fits it)
+const homeMask=SP.map(sp=>{const r=RATE[sp.hab],u=new Uint8Array(MN);for(let i=0;i<MN;i++)u[i]=r[i]&&((homeCore[i]|homeStep[i])&sp.bit)?1:0;return u});
+const L0=1.6,LSTEP=.55,LDROP=.6;              // when the first layer drops, the time between layers, how long a drop takes
+let layerOrder=null,layerN=0;
+const layers=pointsObject(MN,3,0);layers.o.visible=false;
+function showLayers(a){layers.o.visible=a>0}
+function renderOverlap(t){
+  slide1(0);field.m.opacity=.55;fog(800,1750);showMap(true,1);showInset(0);showGesMarks(0);showNext(0);
+  setOutline(.85*(1-span(t,9.5,11)));setRings(k=>groundRings(k)*(1-span(t,9.5,11)));compass(1-span(t,9.5,11));
+  // the camera stays over the map while the layers stack, then turns to the cloud as the land rises
+  const a=Math.max(0,t-9.5)*.05;P.set(BLOB.x+Math.sin(a)*500,BLOB.y+120,BLOB.z+Math.cos(a)*500);L.copy(BLOB);
+  if(t<9.5)groundCamera(t+25,ease(span(t,0,2)));else place(ease(span(t,9.5,15)));shift(1);
+  setFocus(holdFocus());if(t<.06||!layerOrder)layerOrder=[curFocus,...SP.map((_,k)=>k).filter(k=>k!==curFocus)];
+  const fade=1-span(t,0,1.2);showHomes(fade);if(fade>0)drawNetwork(fade,true);else hideNetwork();
+  layerN=clamp(Math.floor((t-L0)/LSTEP)+1,1,SP.length);
+  hud('overlap',t,t<1?'network':'overlap',dip(t,1));
+  speciesPass({drain:1,gather:1});
+  // the count so far, per dot: each layer adds one where it covers the dot, as it lands
+  const land=layerOrder.map((s,k)=>ease(span(t,L0+k*LSTEP+LDROP*.7,L0+k*LSTEP+LDROP+.3)));
+  const settle=ease(span(t,7.5,9)),dimRest=1-.45*span(t,9.5,11.5);
+  for(let i=0;i<MN;i++){const o=i*3;let c=0;for(let k=0;k<layerOrder.length;k++)if(homeMask[layerOrder[k]][i])c+=land[k];
+    const b=ovBucket[i];
+    if(b===15){map.c[o]*=dimRest;map.c[o+1]*=dimRest;map.c[o+2]*=dimRest;continue}                 // fits no species: stays on the ground, quieter
+    const z=insideOf[i]?1.1:.75,col_=ramp(c),m=c>0?Math.min(1,c):.6*settle,w=family(legendMode)==='overlap'?wt[b]:1;
+    map.c[o]=(map.c[o]+(col_[0]*z-map.c[o])*m)*w;map.c[o+1]=(map.c[o+1]+(col_[1]*z-map.c[o+1])*m)*w;map.c[o+2]=(map.c[o+2]+(col_[2]*z-map.c[o+2])*m)*w;
+    const q=ease(span(t,oDelay[i],oDelay[i]+3.4));
+    map.p[o]=mTo[o]+(oTo[o]-mTo[o])*q;map.p[o+1]=mTo[o+1]+(oTo[o+1]-mTo[o+1])*q+Math.sin(Math.PI*q)*25;map.p[o+2]=mTo[o+2]+(oTo[o+2]-mTo[o+2])*q}
+  map.g.attributes.position.needsUpdate=true;map.g.attributes.color.needsUpdate=true;
+  // the layer that is dropping right now: that species' homes, in its colour, falling onto the map
+  let n=0;layerOrder.forEach((s,k)=>{const q=span(t,L0+k*LSTEP,L0+k*LSTEP+LDROP);if(q<=0||q>=1)return;const hc=habCol[SP[s].hab],y=GROUND+45*(1-ease(q)),br=1.25*(1-.5*q);
+    const msk=homeMask[s];for(let i=0;i<MN&&n<MN;i++)if(msk[i]){layers.p.set([mTo[i*3],y,mTo[i*3+2]],n*3);layers.c.set([hc[0]*br,hc[1]*br,hc[2]*br],n*3);n++}});
+  layers.g.setDrawRange(0,n);showLayers(n>0);layers.m.opacity=.7;
+  layers.g.attributes.position.needsUpdate=true;layers.g.attributes.color.needsUpdate=true;
+}
+
+// ================================================================ what's next
+// The finished map steps back. Data within reach streams in from the horizon, point by
+// point, and gathers into small planets around the map. As each one arrives it rains a
+// little colour onto the land it would describe. Choosing one in the legend lights only it.
+const NEXT=(STORY.next||[]).filter(n=>!n.ids||n.ids.some(id=>byId[id]));
+const nextT0=k=>.8+k*1.1;                                       // when source k starts streaming in
+const nextPlanets=NEXT.map((n,k)=>{const N_=700,obj=pointsObject(N_,2.6,0);obj.o.visible=false;const tint=hex(n.tint),base=new Float32Array(N_*3),from=new Float32Array(N_*3),dl=new Float32Array(N_);
+  const ang=-.6+k/Math.max(1,NEXT.length-1)*1.2*Math.PI-Math.PI/2,to=[Math.cos(ang)*250,GROUND+80,Math.sin(ang)*250];
+  for(let i=0;i<N_;i++){const d=new THREE.Vector3(gauss(),gauss(),gauss()).normalize().multiplyScalar(22*Math.cbrt(rnd()));base.set([d.x,d.y,d.z],i*3);
+    from.set([Math.cos(ang)*760+gauss()*70,GROUND+430+gauss()*50,Math.sin(ang)*760+gauss()*70],i*3);dl[i]=rnd()*1.8;
+    const b=.75+rnd()*.4;obj.c.set([tint[0]*b,tint[1]*b,tint[2]*b],i*3)}
+  // which land this source would describe: land-cover classes, "all", or "sample" (scattered points)
+  const sh=n.sharpens||'all',mask=new Uint8Array(MN);for(let i=0;i<MN;i++)mask[i]=sh==='all'?1:sh==='sample'?(rnd()<.05?1:0):sh.includes(luIndex[cls[i]])?1:0;
+  return {obj,base,from,dl,tint,to,mask,amount:sh==='all'?.16:.5}});
+function showNext(a,t=0){nextPlanets.forEach((p,k)=>{p.obj.o.visible=a>0;if(!(a>0))return;
+  const w=family(legendMode)==='next'?wt[k]:1,spin=clock*.15,cs=Math.cos(spin),sn=Math.sin(spin);
+  for(let i=0;i<p.base.length;i+=3){const q=ease(span(t,nextT0(k)+p.dl[i/3],nextT0(k)+p.dl[i/3]+2.2)),x=p.base[i],z=p.base[i+2];
+    const tx=p.to[0]+x*cs-z*sn,ty=p.to[1]+p.base[i+1],tz=p.to[2]+x*sn+z*cs;
+    p.obj.p[i]=p.from[i]+(tx-p.from[i])*q;p.obj.p[i+1]=p.from[i+1]+(ty-p.from[i+1])*q;p.obj.p[i+2]=p.from[i+2]+(tz-p.from[i+2])*q}
+  p.obj.g.attributes.position.needsUpdate=true;p.obj.m.opacity=a*Math.min(1,w)*ease(span(t,nextT0(k),nextT0(k)+.8));p.obj.m.size=2.6*(w>1.1?1.4:1)})}
+function renderNext(t){
+  slide1(0);field.m.opacity=.7;fog(900,2200);showMap(true,1);showInset(0);showHomes(0);hideNetwork();showLayers(0);compass(1);
+  setOutline(.6);setRings(k=>groundRings(k)*.7);
+  const a=t*.03;P.set(Math.sin(a)*640,GROUND+420,Math.cos(a)*640);L.set(0,GROUND+40,0);place(ease(span(t,0,5)));shift(1);
+  hud('next',t,'next',1);
+  speciesPass({drain:1,gather:1});paintGes(99,1-.45*ease(span(t,0,3)));
+  // each arrived source rains its colour onto its land, as a wave outward from where it settled
+  nextPlanets.forEach((p,k)=>{const arrive=nextT0(k)+3,w=family(legendMode)==='next'?clamp(wt[k]-.16):1;if(t<arrive||w<=0)return;
+    for(let i=0;i<MN;i++){if(!p.mask[i])continue;const o=i*3,d=Math.hypot(mTo[o]-p.to[0],mTo[o+2]-p.to[2]),q=span(t,arrive+d/260,arrive+d/260+.6);if(q<=0)continue;
+      const m=p.amount*q*w,z=outQuiet(i),flash=1+.6*(1-q);map.c[o]+=(p.tint[0]*z*flash-map.c[o])*m;map.c[o+1]+=(p.tint[1]*z*flash-map.c[o+1])*m;map.c[o+2]+=(p.tint[2]*z*flash-map.c[o+2])*m}});
   map.g.attributes.color.needsUpdate=true;
-  gesT=t;showGesMarks(1);
+  showNext(1,t);
+}
+
+// ================================================================ thank you
+// Every dot rises back into the planet the story started with. The planet keeps
+// breathing, and new points keep streaming in from the data space: the data is never
+// finished. The panel says when it was last collected and shows a QR code and the link.
+const INC=260,incoming=pointsObject(INC,2.2,0);incoming.o.visible=false;
+const incDir=Array.from({length:INC},()=>new THREE.Vector3(gauss(),gauss()*.6,gauss()).normalize()),incPh=Float32Array.from({length:INC},()=>rnd()),incCol=Array.from({length:INC},()=>col[Math.floor(rnd()*PN)]);
+const shimmer=Float32Array.from({length:MN},(_,i)=>(mFrom[i*3]+mFrom[i*3+1]*1.3)*.06);
+function renderThanks(t){
+  noSpecies();showInset(0);compass(1-span(t,0,1.5));field.m.opacity=.55+.45*span(t,1,4);fog(500+400*(1-span(t,0,4)),1150+1000*(1-span(t,0,4)));
+  slide1(0);core.visible=halo.visible=true;core.material.opacity=ease(span(t,3,5));halo.material.opacity=(.35+.12*Math.sin(clock*1.1))*ease(span(t,3,5.5));
+  setOutline(.6*(1-span(t,0,2)));setRings(k=>groundRings(k)*.7*(1-span(t,0,2)));
+  const a=t*.05;P.set(Math.sin(a)*420,30,Math.cos(a)*420);L.set(0,0,0);place(ease(span(t,0,4.5)));shift(1);
+  hud('thanks',t,null,1);panel.classList.add('done');pq.style.opacity=1;
+  showMap(true,1);
+  const breathe=1+.025*Math.sin(clock*1.1),alive=ease(span(t,5,7));
+  for(let i=0;i<MN;i++){const o=i*3,q=ease(span(t,thDelay[i],thDelay[i]+3.2)),z=outQuiet(i)*.5,s=1+(breathe-1)*alive;
+    map.p[o]=mTo[o]+(mFrom[o]*s-mTo[o])*q;map.p[o+1]=mTo[o+1]+(mFrom[o+1]*s-mTo[o+1])*Math.sqrt(q);map.p[o+2]=mTo[o+2]+(mFrom[o+2]*s-mTo[o+2])*q;
+    const sh=1+.18*alive*Math.sin(clock*1.6+shimmer[i]);
+    map.c[o]=(GREY[0]*z+(cA[o]-GREY[0]*z)*q)*sh;map.c[o+1]=(GREY[1]*z+(cA[o+1]-GREY[1]*z)*q)*sh;map.c[o+2]=(GREY[2]*z+(cA[o+2]-GREY[2]*z)*q)*sh}
+  map.g.attributes.position.needsUpdate=true;map.g.attributes.color.needsUpdate=true;
+  // new data keeps arriving: points stream in from the field and sink into the planet
+  incoming.o.visible=t>4;incoming.m.opacity=ease(span(t,4,6));
+  for(let j=0;j<INC;j++){const c=(clock/5+incPh[j])%1,d=incDir[j],r=330-(330-R*.9)*ease(c),f=Math.sin(Math.PI*c);
+    incoming.p.set([d.x*r,d.y*r,d.z*r],j*3);incoming.c.set([incCol[j].r*f,incCol[j].g*f,incCol[j].b*f],j*3)}
+  incoming.g.attributes.position.needsUpdate=true;incoming.g.attributes.color.needsUpdate=true;
 }
 
 // ---------------------------------------------------------------- moving through
 // Arrow keys, a swipe, or a click on a dot. With nobody pressing anything the
 // presentation moves on by itself after each movement and some reading time.
-const renders=[render1,render2,render3,render4,render5,render6,render7,render8,render9].slice(0,SC.length),ends=SC.map(s=>s.seconds);
+const RENDER={'question-pulls':render1,'assen-appears':render2,'how-much':render3,'what-kind':render4,'kinds-on-map':render5,
+  needs:render6,homes:render7,network:render8,overlap:renderOverlap,answer:render9,next:renderNext,thanks:renderThanks};
+const renders=SC.map(s=>RENDER[s.id]||(()=>{})),ends=SC.map(s=>s.seconds);
 let si=0,t=reduce?ends[0]:0,last=performance.now(),lastShown='',auto=true;
 const dotsEl=$('dots'),playEl=$('play');
 dotsEl.innerHTML=SC.map((s,i)=>`<button title="${esc((i+1)+' · '+(s.title||''))}" aria-label="Slide ${i+1}: ${esc(s.title||'')}"></button>`).join('');
-const go=(s,at)=>{if(s===5&&si!==6)curFocus=cyc[0]??0;hand.pos.copy(camera.position);hand.look.copy(look);si=s;t=reduce?ends[s]:at;letters.forEach(x=>x._d=null);lastShown='-';
+const go=(s,at)=>{if(SC[s].id==='needs'&&SC[si]?.id!=='homes')curFocus=cyc[0]??0;hand.pos.copy(camera.position);hand.look.copy(look);si=s;t=reduce?ends[s]:at;letters.forEach(x=>x._d=null);lastShown='-';
   [...dotsEl.children].forEach((d,i)=>d.classList.toggle('on',i===si))};
 const setAuto=a=>{auto=a;playEl.textContent=auto?'❚❚':'▶'};setAuto(true);go(0,t);
 const next=()=>{if(t<ends[si])t=ends[si];else if(si<ends.length-1)go(si+1,0);else go(0,0)};
@@ -703,8 +888,8 @@ addEventListener('touchend',e=>{if(!touch)return;const p=e.changedTouches[0],dx=
   if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)){setAuto(false);dx<0?next():prev()}},{passive:true});
 let idleTimer;addEventListener('mousemove',()=>{document.body.classList.remove('idle');clearTimeout(idleTimer);idleTimer=setTimeout(()=>document.body.classList.add('idle'),2500)});
 idleTimer=setTimeout(()=>document.body.classList.add('idle'),2500);
-window.__go=go;window.__t=v=>{t=v};window.__auto=setAuto;          // for testing: jump to a scene and a time
-function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;t=Math.min(ends[si]+600,t+dt);frameDt=dt;easeWeights(dt);
+let hold=false;window.__hold=v=>{hold=v};window.__go=go;window.__t=v=>{t=v};window.__auto=setAuto;          // for testing: jump to a scene and a time
+function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;if(!hold)t=Math.min(ends[si]+600,t+dt);frameDt=dt;clock+=dt;incoming.o.visible=false;easeWeights(dt);
   if(auto&&!reduce&&t>=ends[si]+(SC[si].read??6)){if(si<ends.length-1)go(si+1,0);else setAuto(false)}
   renders[si](t);renderer.render(scene,camera);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);

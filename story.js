@@ -114,8 +114,9 @@ window.STORY = {
     open_fields:    { label: "open fields",         colour: "#f0cc6a" },
   },
   // With no species chosen, slide 6 moves through these, a few seconds each.
-  // Slides 7 and 8 stay with the species slide 6 ended on.
-  cycle: ["tree_frog", "red_squirrel", "lapwing", "pollinators"],
+  // Slides 7 and 8 stay with the species slide 6 ended on. All four have homes
+  // and trips that work as well as trips that get stuck.
+  cycle: ["tree_frog", "red_squirrel", "water_shrew", "speckled_wood"],
   cycleSeconds: 6,
 
   // Slide 9: the GES map, read in three families plus a quiet background.
@@ -140,6 +141,30 @@ window.STORY = {
     { id: "area_develop",                 family: "todo",    colour: "#e8a0b4" },
     { id: "meadow_arable_birds",          family: "context", colour: "#9c8c5a" },
   ],
+  // The overlap cloud: how many species a piece of land is home to, in groups.
+  overlap: [
+    { from: 0,  to: 0,  label: "Fits, but no home", colour: "#3a5560" },
+    { from: 1,  to: 3,  label: "Home to 1–3 species", colour: "#3f8f9a" },
+    { from: 4,  to: 7,  label: "Home to 4–7 species", colour: "#6cc4a0" },
+    { from: 8,  to: 10, label: "Home to 8–10 species", colour: "#c9e38a" },
+    { from: 11, to: 99, label: "Home to 11 or 12", colour: "#fff3b0" },
+  ],
+
+  // What's next: data within reach (planets drifting closer) and what it would
+  // sharpen. sharpens: the land-cover classes the source describes ("all": everything,
+  // "sample": scattered spots); only used to show where its colour rains down.
+  // ids: datasets in the catalogue (shown only if the catalogue has
+  // them); entries without ids are sources still to add to the harvester.
+  next: [
+    { label: "Management type map",        note: "the real nature types, for sharper habitat",       tint: "#8cc98a", sharpens: ["nature", "forest", "public_green"] },
+    { label: "Mowing of verges",           note: "already in green objects, not used yet: flowering verges for pollinators", tint: "#f2a7d0", sharpens: ["public_green"] },
+    { label: "Meadow-bird areas",          note: "true homes for lapwing and yellowhammer",          tint: "#f0cc6a", sharpens: ["farmland"] },
+    { label: "Aerial photos", ids: ["aerial_photos_colour", "aerial_photos_infrared"], note: "check what is really there", tint: "#6aaee6", sharpens: "all" },
+    { label: "Our own observations", ids: ["inaturalist_team_export"], note: "species seen by the team", tint: "#d7b8f0", sharpens: "sample" },
+  ],
+  // The address shown (with a QR code) on the last slide. Empty: the page's own address.
+  link: "",
+
   // Progress: the GES map before this round of fixes (run of 12 December 2026),
   // compared with the current data on slide 9.
   progress: [
@@ -165,16 +190,16 @@ window.STORY = {
       ],
       more: "The harvester is part of naturebase, our open-source tool. It fetches public data (the national base map, the nature network, species observations, plans) and cleans it into one collection. The number beside each dataset is its records: rows or shapes." },
 
-    { id: "assen-appears", seconds: 19, read: 6, title: "Land cover",
+    { id: "assen-appears", seconds: 19, read: 6, title: "What covers the ground",
       finding: "Assen: a town held between farmland and nature",
       beats: [
         { at: 0,  text: "The data rains down onto the map." },
-        { at: 3,  text: "One dot every 40 m inside Assen, showing what lies there." },
+        { at: 3,  text: "One dot every 40 m inside Assen, showing what covers the ground there, from the national base map (BGT)." },
         { at: 9,  text: "Then the land around it, ring by ring, out to about 5 km: nature doesn't stop at the municipal border." },
       ],
-      more: "Land cover from the BGT, the national base map: water, buildings, roads and types of vegetation. Anything else counts as yards and paving. Inside Assen a dot stands for 40 × 40 m (0.16 ha); around it, 120 × 120 m. The dashed rings are Assen's outline grown by 1 to 5 km." },
+      more: "What covers the ground (in map-making terms: land cover, not the municipality's land-use plans), from the BGT, the national base map: water, buildings, roads and types of vegetation. Anything else counts as yards and paving. Inside Assen a dot stands for 40 × 40 m (0.16 ha); around it, 120 × 120 m. The dashed rings are Assen's outline grown by 1 to 5 km." },
 
-    { id: "how-much", seconds: 13, read: 7, title: "Land cover, how much",
+    { id: "how-much", seconds: 13, read: 7, title: "What covers the ground, how much",
       finding: "Farmland covers {in.farmland} of Assen; town green {in.public_green}",
       beats: [
         { at: 0,  text: "The map condenses into two rings." },
@@ -204,8 +229,8 @@ window.STORY = {
     { id: "needs", seconds: 9, read: 9, title: "What each species needs",
       finding: "{species} species stand for the ecological structure",
       beats: [
-        { at: 0,  text: "Now we look through the eyes of animals." },
-        { at: 2,  text: "Lit: the land that fits the {focus}, which needs {focus.habitat}. Brighter is a better fit." },
+        { at: 0,   text: "Now we look through the eyes of an animal: the map goes dark." },
+        { at: 2.6, text: "The light comes back only where the {focus} can live: it needs {focus.habitat}. Brighter is a better fit." },
       ],
       more: "Each species has a habitat profile: woodland, wetland, water edges, flowering grassland or open fields. naturebase rates every place for each profile: a high fit, a medium fit, or none. Since 13 December each species uses its own profile instead of one shared general profile." },
 
@@ -216,6 +241,7 @@ window.STORY = {
         { at: 1,   text: "Land that is too small or too scattered drains away." },
         { at: 3.5, text: "What remains gathers into homes: {focus.cores} core areas and {focus.steps} stepping stones for the {focus}." },
       ],
+      empty: "The {focus} has just one large home in the data: nothing to gather. Its profile is part of the next round of fixes.",
       more: "A core area is large enough to hold a population; a stepping stone is a smaller place that helps animals move between them. Each circle is one home, sized by its area." },
 
     { id: "network", seconds: 10, read: 8, title: "How each species moves",
@@ -225,7 +251,18 @@ window.STORY = {
         { at: 1.5, text: "Light moves where the trip works: {focus.works} trips for the {focus}." },
         { at: 4,   text: "Where it can't, the trip stops at a warm point, a road or a gap in the way: {focus.stuck} trips get stuck." },
       ],
+      empty: "The {focus} has no trips between homes: one large home in the data, so nothing to connect.",
       more: "naturebase works out each species' trips over the landscape, with its own way of moving (walking or flying) and its own distance. A trip that is too far or blocked gets a bottleneck: the place where it fails. Lines run from home to home; the real routes follow the landscape." },
+
+    { id: "overlap", seconds: 17, read: 8, title: "All species together",
+      finding: "Most homes overlap: the same land serves many species",
+      beats: [
+        { at: 0,   text: "Now all twelve species at once." },
+        { at: 1.4, text: "Species by species, their homes drop onto the map: {layer.n} of 12, the {layer.species}." },
+        { at: 8,   text: "Where homes overlap, the land glows brighter: home to many species at once." },
+        { at: 10,  text: "It rises into a cloud: land that serves the same species gathers together." },
+      ],
+      more: "For every dot: how well it fits each of the five habitats, and for which species it is part of a core area or stepping stone. The same machine learning method as the landscape cloud (UMAP) places similar dots together. Large homes of the landscape species (bittern, great reed warbler, lapwing, yellowhammer) overlap with almost everything, which pushes many counts up: their profiles are part of the next round of fixes." },
 
     { id: "answer", seconds: 13, read: 12, title: "The ecological structure",
       finding: "Green at its core, with {ges.missing} of connections still missing",
@@ -236,5 +273,23 @@ window.STORY = {
         { at: 8.5, text: "To do: {ges.missing} of missing connections and {ges.bottlenecks} bottlenecks to solve." },
       ],
       more: "The GES map combines all species: where homes overlap it becomes core area, where trips overlap a connection. Areas to develop are where a small change would join homes. All totals are inside the municipality. Connections are drawn as straight lines between homes for now; routes along the landscape are a next step in naturebase." },
+
+    { id: "next", seconds: 12, read: 10, title: "What's next",
+      finding: "More data within reach, and a sharper map",
+      beats: [
+        { at: 0,   text: "The map is a first answer, not the last." },
+        { at: 2,   text: "Data we haven't used yet drifts within reach." },
+        { at: 4,   text: "As each one arrives, its colour rains onto the land it would describe. Choose one to see only that one." },
+      ],
+      more: "The coloured rain shows which kind of land each source describes; it is an illustration, not an analysis result. Also next in naturebase: routes along the landscape instead of straight lines between homes; sharper profiles for the landscape species and the badger; and checks of how robust the patterns are (other window sizes, spatial autocorrelation). Every new export updates this presentation." },
+
+    { id: "thanks", seconds: 12, read: 600, title: "Thank you",
+      finding: "Thank you. Questions?",
+      beats: [
+        { at: 0, text: "All the data goes back into the question." },
+        { at: 4, text: "And it keeps coming: data last collected on {updated}. Every new export updates this page." },
+        { at: 9, text: "Open the presentation on your own phone: scan the code, or use the link." },
+      ],
+      more: "Everything here is public data, gathered and analysed with naturebase, an open-source tool. The page runs by itself; arrow keys, swipes or the dots move between slides." },
   ],
 };
